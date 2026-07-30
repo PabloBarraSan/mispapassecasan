@@ -1,22 +1,24 @@
 # Checklist Plesk — mispapassecasan.es
 
-Usuario: `pleskdigital` (pass en `~/.config/hosting-dv5-plesk.env`, no en git)  
+Usuario: `pleskdigital` (pass en `~/.config/hosting-dv5-plesk.env`)  
 Panel: https://hostingdv5.digitalvalue.es:8443/  
-Repo Git: https://github.com/PabloBarraSan/mispapassecasan (público, rama `main`)  
-IP hosting Plesk: **217.13.84.160**
+Repo: https://github.com/PabloBarraSan/mispapassecasan (`main`)  
+IP Plesk: **217.13.84.160**
 
-## Estado
+## Hecho
 
-- [x] Dominio creado en Plesk (`mispapassecasan.es`)
-- [x] Git vinculado → `/httpdocs`, deploy automático
-- [x] Hook adicional: `mkdir/chmod data/`
-- [x] Archivos desplegados + RSVP OK (probado vía IP)
-- [ ] **DNS**: el registro A debe apuntar a `217.13.84.160` (ahora apunta a `217.13.93.106` → WordPress ajeno)
-- [ ] SSL Let's Encrypt (falla hasta corregir DNS)
-- [ ] Webhook GitHub → Plesk (URL en config del repo Git en Plesk)
+- [x] Dominio + Git → `/httpdocs` (deploy automático)
+- [x] Hook: `mkdir/chmod data/`
+- [x] DNS A → `217.13.84.160`
+- [x] SSL Let's Encrypt (mispapassecasan.es + www), redirect HTTP→HTTPS
+- [x] RSVP OK en producción (`data/` protegido)
 
-## Tras corregir DNS
+## Pendiente de contenido
 
-1. Esperar propagación DNS
-2. SSL → Instalar Let's Encrypt
-3. Abrir https://mispapassecasan.es y probar RSVP
+- [ ] Fecha/lugar reales, IBAN, textos finales en `js/config.js`
+- [ ] Fotos reales en `assets/images/` + rutas en `config.gallery` / `heroImage`
+- [ ] (Fase 2) Subida de fotos por invitados
+
+## Ver RSVPs
+
+Plesk → Archivos → `httpdocs/data/` → `rsvps.sqlite` o `rsvps.json`
