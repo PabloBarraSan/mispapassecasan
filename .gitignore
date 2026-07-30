@@ -1,8 +1,16 @@
-# RSVP data (private)
+# Private data
 data/*.sqlite
 data/*.sqlite-journal
 data/*.json
 !data/.gitkeep
+
+# Uploads (keep security rules)
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep
+!uploads/pending/
+uploads/pending/*
+!uploads/pending/.htaccess
 
 # Local / OS
 .DS_Store
@@ -11,6 +19,3 @@ Thumbs.db
 .env
 .idea/
 .vscode/
-
-# Uploads (fase 2)
-uploads/

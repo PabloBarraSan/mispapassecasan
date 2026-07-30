@@ -97,6 +97,7 @@ export function createNav(config) {
     { href: '#cuando', label: 'Info' },
     { href: '#rsvp', label: 'RSVP' },
     { href: '#galeria', label: 'Fotos' },
+    { href: '#fotos-invitados', label: 'Subir' },
     { href: '#faq', label: 'FAQ' },
   ];
 

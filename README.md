@@ -1,61 +1,47 @@
 # mispapassecasan.es
 
-Web de boda de **Fran & Bea** (con **Luca**). Estática + RSVP en PHP. Sin CMS.
+Web de boda de **Fran & Bea** (con **Luca**). Estática + PHP (RSVP, fotos, admin).
 
-## Editar contenido
+## Contenido público
 
-Todo lo editable está en [`js/config.js`](js/config.js):
+Editable en [`js/config.js`](js/config.js): nombres, fecha, lugares, IBAN, textos, FAQ, galería propia.
 
-- Nombres, tagline, fecha, lugares, IBAN, textos, FAQ, galería
-- Fecha ISO en `weddingDate` (cuenta atrás)
-- `heroImage` opcional: ruta a foto de fondo del hero
+## Admin (confirmaciones + fotos)
+
+1. Abre **https://mispapassecasan.es/admin/** (primera vez: `/admin/setup.php` para crear contraseña).
+2. **Confirmaciones**: listado + descarga CSV.
+3. **Fotos**: aprueba o borra subidas de invitados (hasta aprobar no son públicas).
+
+La contraseña se guarda hasheada en `data/admin_auth.json` (no va a Git).
+
+## Datos
+
+Todo en SQLite `data/wedding.sqlite` (migra RSVPs antiguos si existen):
+
+| Tabla   | Uso                                      |
+|---------|------------------------------------------|
+| `rsvps` | Confirmaciones de asistencia             |
+| `photos`| Fotos de invitados (`approved` 0/1)      |
+
+- Pendientes: `uploads/pending/` (no públicas por URL)
+- Aprobadas: `uploads/` (visibles en la web)
+- `data/` bloqueado por `.htaccess`
+
+## API
+
+- `POST /api/rsvp.php` — JSON RSVP
+- `POST /api/upload.php` — multipart foto (JPG/PNG/WebP ≤ 5 MB)
+- `GET /api/photos.php` — fotos aprobadas
 
 ## Desarrollo local
 
 ```bash
 cd mispapassecasan
-# Solo frontend (RSVP fallará sin PHP):
-python3 -m http.server 8080
-
-# Con RSVP:
 php -S localhost:8080
 ```
 
-Abre http://localhost:8080
+## Deploy Plesk
 
-## RSVP
+Repo: https://github.com/PabloBarraSan/mispapassecasan · rama `main` · docroot = raíz del repo.
 
-- Endpoint: `POST /api/rsvp.php` (JSON)
-- Guarda en `data/rsvps.sqlite` (si hay `pdo_sqlite`) o `data/rsvps.json`
-- `data/` bloqueado por `.htaccess`
-- Rate limit: 8 envíos/IP/hora
-- Honeypot campo `website`
-- Aviso email opcional: variable de entorno `RSVP_NOTIFY_EMAIL`
-
-Exportar confirmaciones: copia el sqlite/json del servidor (FTP/SSH) o consulta SQLite.
-
-## Deploy en Plesk (Git)
-
-1. Dominio `mispapassecasan.es` con document root apuntando al **contenido de esta carpeta** (`index.html` en la raíz del docroot).
-2. **Git** del sitio → repositorio remoto (GitHub/GitLab) y rama `main` (o la que uséis).
-3. Si el repo es el monorepo `experimentos`, configura el path de despliegue a `mispapassecasan/` **o** usa un repo solo para esta web.
-4. Acciones de despliegue adicionales — pegar el contenido de [`deploy/plesk-hook.sh`](deploy/plesk-hook.sh) (o ejecutarlo tras cada pull).
-5. SSL → Let’s Encrypt.
-6. Probar: abrir la web, enviar un RSVP de prueba, comprobar que aparece en `data/`.
-
-### Hook (resumen)
-
-```bash
-mkdir -p data && chmod 750 data && chmod g+w data
-```
-
-## Estructura
-
-```
-index.html
-js/           # app + secciones + config
-api/rsvp.php
-data/         # RSVPs (gitignore)
-assets/
-deploy/plesk-hook.sh
-```
+Hook: [`deploy/plesk-hook.sh`](deploy/plesk-hook.sh) (`data/` + `uploads/` escribibles).

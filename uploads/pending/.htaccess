@@ -1,0 +1,7 @@
+# Pendientes: solo el PHP del admin las mueve; no públicas por URL
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Deny from all
+</IfModule>

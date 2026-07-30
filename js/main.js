@@ -11,6 +11,7 @@ import {
 } from './sections/info.js';
 import { createGallery } from './sections/gallery.js';
 import { createRsvp } from './sections/rsvp.js';
+import { createGuestPhotos } from './sections/guest-photos.js';
 
 function setupReveal() {
   const els = document.querySelectorAll('.reveal');
@@ -67,6 +68,7 @@ function boot() {
     createRsvp(config),
     createGifts(config),
     createGallery(config),
+    createGuestPhotos(config),
     createFaq(config),
     createFooter(config)
   );

@@ -86,6 +86,10 @@ export const config = {
       q: '¿Habrá parking?',
       a: 'Lo confirmaremos cuando cerremos el lugar. Actualizaremos esta sección.',
     },
+    {
+      q: '¿Puedo subir fotos?',
+      a: 'Sí, en la sección “Comparte tus fotos”. Las revisamos antes de publicarlas.',
+    },
   ],
 
   rsvp: {
@@ -93,6 +97,12 @@ export const config = {
     subtitle: 'Nos ayuda mucho saber con quién contar.',
     deadlineNote: 'Por favor, confirma antes del 5 de septiembre.',
     notifyEmail: '', // opcional: aviso a los novios vía mail() de Plesk
+  },
+
+  guestPhotos: {
+    title: 'Comparte tus fotos',
+    subtitle:
+      'Sube un recuerdo. Fran y Bea las revisan antes de publicarlas en la web.',
   },
 
   contact: {
