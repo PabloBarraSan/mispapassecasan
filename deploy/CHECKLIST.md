@@ -1,7 +1,8 @@
 # Checklist Plesk — mispapassecasan.es
 
 Usuario: `pleskdigital`  
-Panel: https://hostingdv5.digitalvalue.es:8443/
+Panel: https://hostingdv5.digitalvalue.es:8443/  
+Repo Git: https://github.com/PabloBarraSan/mispapassecasan (privado, rama `main`)
 
 ## Estado observado (2026-07-30)
 
