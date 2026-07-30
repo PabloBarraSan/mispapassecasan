@@ -1,0 +1,16 @@
+# RSVP data (private)
+data/*.sqlite
+data/*.sqlite-journal
+data/*.json
+!data/.gitkeep
+
+# Local / OS
+.DS_Store
+Thumbs.db
+*.log
+.env
+.idea/
+.vscode/
+
+# Uploads (fase 2)
+uploads/
