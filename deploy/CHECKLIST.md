@@ -7,7 +7,8 @@ IP Plesk: **217.13.84.160**
 
 ## Hecho
 
-- [x] Dominio + Git → `/httpdocs` (deploy automático)
+- [x] Dominio + Git → `/httpdocs`
+- [x] Webhook GitHub → Plesk (push a `main` = deploy). Añadido 2026-12-07; antes había que pulsar Pull a mano
 - [x] Hook: `mkdir/chmod data/`
 - [x] DNS A → `217.13.84.160`
 - [x] SSL Let's Encrypt (mispapassecasan.es + www), redirect HTTP→HTTPS
@@ -22,3 +23,9 @@ IP Plesk: **217.13.84.160**
 ## Ver RSVPs
 
 Plesk → Archivos → `httpdocs/data/` → `rsvps.sqlite` o `rsvps.json`
+
+## Propuesta privada (/propuesta/)
+
+- Configurador para Fran y Bea: estilo, fotos, datos, programa y formulario en modo prueba.
+- Enlace: `https://mispapassecasan.es/propuesta/#k=<clave>`. La clave está en `deploy/propuesta-key.local` (no va a Git); en `propuesta/api.php` solo va su SHA-256.
+- Datos en `data/propuesta/` (privado, fuera de Git).
