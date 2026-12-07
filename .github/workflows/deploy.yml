@@ -26,6 +26,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Conectividad con el servidor
+        run: |
+          echo "IP del runner: $(curl -s --max-time 5 https://api.ipify.org)"
+          for hp in hostingdv5.digitalvalue.es:21 hostingdv5.digitalvalue.es:8443 mispapassecasan.es:443; do
+            if timeout 8 bash -c "</dev/tcp/${hp%:*}/${hp#*:}"; then echo "$hp OK"; else echo "$hp FALLO"; fi
+          done
+
       - name: Instalar lftp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
