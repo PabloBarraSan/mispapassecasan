@@ -19,3 +19,7 @@ Thumbs.db
 .env
 .idea/
 .vscode/
+
+# Propuesta de diseño (datos privados de Fran y Bea, clave local)
+data/propuesta/
+deploy/*.local
