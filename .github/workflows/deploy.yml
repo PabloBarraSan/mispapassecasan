@@ -62,10 +62,10 @@ jobs:
       - name: Comprobar que la web responde
         run: |
           for p in / /propuesta/ /js/config.js; do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "https://mispapassecasan.es$p")
+            code=$(curl --http1.1 -s -o /dev/null -w '%{http_code}' "https://mispapassecasan.es$p" || true)
             echo "$p -> $code"
             [ "$code" = "200" ] || exit 1
           done
-          code=$(curl -s -o /dev/null -w '%{http_code}' https://mispapassecasan.es/data/wedding.sqlite)
+          code=$(curl --http1.1 -s -o /dev/null -w '%{http_code}' https://mispapassecasan.es/data/wedding.sqlite || true)
           echo "/data/wedding.sqlite -> $code (debe ser 403)"
           [ "$code" = "403" ]
