@@ -269,7 +269,7 @@ a.btn { text-decoration: none; text-align: center; display: inline-block; }
         <p class="hint">Rellenad lo que ya sepáis. Lo demás lo ponemos cuando lo tengáis.</p>
         <div class="row2">
           <div class="field"><label for="f-date">Fecha</label><input type="date" id="f-date"></div>
-          <div class="field"><label for="f-time">Hora de la ceremonia</label><input type="time" id="f-time" value="12:00"></div>
+          <div class="field"><label for="f-time">Hora de la ceremonia</label><input type="time" id="f-time"></div>
         </div>
         <div class="field"><label for="f-ceremony">Lugar de la ceremonia</label><input id="f-ceremony" placeholder="Nombre y dirección"></div>
         <div class="row2">
@@ -575,7 +575,7 @@ a.btn { text-decoration: none; text-align: center; display: inline-block; }
     }
 
     var where = el('section', 'm-where');
-    [['Ceremonia', f('time') || '12:00', f('ceremony')], ['Celebración', '', f('party')]].forEach(function (w) {
+    [['Ceremonia', f('time'), f('ceremony')], ['Celebración', '', f('party')]].forEach(function (w) {
       var b = el('div'); b.append(el('p', 'm-lbl', w[0]));
       if (w[1]) b.append(el('h4', null, w[1]));
       var p = el('p'); p.append(el('strong', null, w[2] || 'Por confirmar')); b.append(p);

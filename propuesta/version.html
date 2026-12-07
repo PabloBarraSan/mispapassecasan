@@ -594,7 +594,16 @@ footer.foot .big .amp { font-style: italic; color: var(--p-gold); }
     renderHero(style); renderCountdown(); renderContent(); renderForm(); renderTestbar(style); onScroll();
   }
 
-  addEventListener('hashchange', function () { render(); scrollTo(0, 0); });
+  // Los enlaces internos (#confirmar, #donde…) hacen scroll sin tocar la URL, para no perder la clave #k=…
+  document.addEventListener('click', function (ev) {
+    var a = ev.target.closest && ev.target.closest('a[href^="#"]');
+    if (!a || /k=/.test(a.getAttribute('href'))) return;
+    var t = document.getElementById(a.getAttribute('href').slice(1));
+    ev.preventDefault();
+    if (t) t.scrollIntoView({ behavior: 'smooth' });
+  });
+  // Solo la barra de versiones cambia el hash (siempre con la clave): entonces se vuelve a pintar
+  addEventListener('hashchange', function () { if (/k=/.test(location.hash)) { render(); scrollTo(0, 0); } });
 
   if (!B.KEY) { $('loading').textContent = 'Abrid el enlace completo que os mandó Pablo'; return; }
   B.api('status').then(function (d) {
