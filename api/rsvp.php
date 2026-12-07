@@ -1,108 +1,65 @@
 <?php
 /**
- * RSVP endpoint — POST JSON → wedding.sqlite (o JSON fallback).
+ * Confirmación de asistencia (v2: varias personas por respuesta).
+ *   POST /api/rsvp.php  JSON:
+ *   { code?, guests:[{nombre, apellido, asistencia:"todo|ceremonia|banquete|no", dieta, infantil}],
+ *     bus?, cancion?, comentarios?, website (honeypot) }
+ * Con `code` (enlace de invitación) hay una sola respuesta por invitación: se puede cambiar.
  */
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib/bootstrap.php';
-require_once __DIR__ . '/lib/db.php';
+require_once __DIR__ . '/lib/boda.php';
 require_once __DIR__ . '/lib/rate_limit.php';
 
-header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
+header('Cache-Control: no-store');
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    header('Access-Control-Allow-Methods: POST, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type');
-    http_response_code(204);
-    exit;
-}
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     json_respond(405, ['ok' => false, 'error' => 'Método no permitido']);
 }
 
-$body = json_decode(file_get_contents('php://input') ?: '', true);
-if (!is_array($body)) {
-    json_respond(400, ['ok' => false, 'error' => 'JSON inválido']);
+$raw = file_get_contents('php://input') ?: '';
+if (strlen($raw) > 20000) {
+    json_respond(413, ['ok' => false, 'error' => 'Demasiados datos']);
 }
-
+$body = json_decode($raw, true);
+if (!is_array($body)) {
+    json_respond(400, ['ok' => false, 'error' => 'Datos no válidos']);
+}
 if (!empty($body['website'])) {
     json_respond(200, ['ok' => true]);
 }
 
-if (!rate_limit_ok('rsvp', 8, 3600)) {
+$code = strtolower(trim((string)($body['code'] ?? '')));
+$inv = null;
+if ($code !== '') {
+    $inv = boda_invitation_by_code($code);
+    if (!$inv) {
+        json_respond(404, ['ok' => false, 'error' => 'No encontramos esta invitación. Revisa el enlace.']);
+    }
+    if (!rate_limit_ok('rsvp-inv', 30, 3600)) {
+        json_respond(429, ['ok' => false, 'error' => 'Demasiados intentos. Prueba más tarde.']);
+    }
+} elseif (!rate_limit_ok('rsvp', 8, 3600)) {
     json_respond(429, ['ok' => false, 'error' => 'Demasiados intentos. Prueba más tarde.']);
 }
 
-$name = trim((string)($body['name'] ?? ''));
-$email = trim((string)($body['email'] ?? ''));
-$attending = !empty($body['attending']);
-$guests = (int)($body['guests'] ?? 1);
-$allergies = trim((string)($body['allergies'] ?? ''));
-$song = trim((string)($body['song'] ?? ''));
-$message = trim((string)($body['message'] ?? ''));
-
-if ($name === '' || mb_strlen($name) > 120) {
-    json_respond(400, ['ok' => false, 'error' => 'Nombre no válido']);
+[$record, $errors] = rsvp2_validate($body, boda_rsvp_opts());
+if ($record === null) {
+    json_respond(422, ['ok' => false, 'error' => 'Revisa los campos marcados', 'fields' => $errors]);
 }
-if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 180) {
-    json_respond(400, ['ok' => false, 'error' => 'Email no válido']);
-}
-if ($guests < 1 || $guests > 10) {
-    json_respond(400, ['ok' => false, 'error' => 'Número de personas no válido']);
-}
-if (mb_strlen($allergies) > 300 || mb_strlen($song) > 200 || mb_strlen($message) > 1000) {
-    json_respond(400, ['ok' => false, 'error' => 'Texto demasiado largo']);
+if ($inv && count($record['guests']) > (int)$inv['max_guests']) {
+    json_respond(422, ['ok' => false, 'error' => 'Vuestra invitación es para ' . (int)$inv['max_guests'] . ' personas', 'fields' => ['guests' => 'Como máximo ' . (int)$inv['max_guests']]]);
 }
 
-$record = [
-    'id' => bin2hex(random_bytes(8)),
-    'created_at' => gmdate('c'),
-    'ip' => client_ip(),
-    'name' => $name,
-    'email' => $email,
-    'attending' => $attending,
-    'guests' => $guests,
-    'allergies' => $allergies,
-    'song' => $song,
-    'message' => $message,
-];
-
-$saved = false;
 try {
-    $pdo = db();
-    $stmt = $pdo->prepare(
-        'INSERT INTO rsvps (id, created_at, ip, name, email, attending, guests, allergies, song, message)
-         VALUES (:id, :created_at, :ip, :name, :email, :attending, :guests, :allergies, :song, :message)'
-    );
-    $stmt->execute([
-        ':id' => $record['id'],
-        ':created_at' => $record['created_at'],
-        ':ip' => $record['ip'],
-        ':name' => $record['name'],
-        ':email' => $record['email'],
-        ':attending' => $record['attending'] ? 1 : 0,
-        ':guests' => $record['guests'],
-        ':allergies' => $record['allergies'],
-        ':song' => $record['song'],
-        ':message' => $record['message'],
-    ]);
-    $saved = true;
+    $saved = boda_rsvp_save($record, $inv);
 } catch (Throwable $e) {
-    $saved = rsvp_json_append($record);
+    json_respond(500, ['ok' => false, 'error' => 'No se pudo guardar. Inténtalo de nuevo en un momento.']);
 }
 
-if (!$saved) {
-    json_respond(500, ['ok' => false, 'error' => 'No se pudo guardar']);
-}
+boda_backup_daily();
+boda_notify($saved['record'], $inv, $saved['updated']);
 
-$notify = getenv('RSVP_NOTIFY_EMAIL') ?: '';
-if ($notify !== '' && filter_var($notify, FILTER_VALIDATE_EMAIL)) {
-    $subject = '[RSVP] ' . ($attending ? 'Sí' : 'No') . ' — ' . $name;
-    $bodyMail = "Nombre: $name\nEmail: $email\nAsiste: " . ($attending ? 'sí' : 'no') .
-        "\nPersonas: $guests\nAlergias: $allergies\nCanción: $song\nMensaje: $message\n";
-    @mail($notify, $subject, $bodyMail, 'Content-Type: text/plain; charset=UTF-8');
-}
-
-json_respond(200, ['ok' => true, 'id' => $record['id']]);
+json_respond(200, ['ok' => true, 'id' => $saved['id'], 'updated' => $saved['updated']]);

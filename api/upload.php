@@ -26,7 +26,7 @@ if (!empty($_POST['website'])) {
     json_respond(200, ['ok' => true]);
 }
 
-if (!rate_limit_ok('upload', 6, 3600)) {
+if (!rate_limit_ok('upload', 60, 3600)) {
     json_respond(429, ['ok' => false, 'error' => 'Demasiadas subidas. Prueba más tarde.']);
 }
 

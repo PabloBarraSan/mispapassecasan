@@ -23,3 +23,7 @@ Thumbs.db
 # Propuesta de diseño (datos privados de Fran y Bea, clave local)
 data/propuesta/
 deploy/*.local
+
+# Copias de seguridad diarias y logs del servidor (privados)
+data/backups/
+data/*.log

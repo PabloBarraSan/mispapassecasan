@@ -2,53 +2,78 @@
 declare(strict_types=1);
 require_once __DIR__ . '/_auth.php';
 require_once __DIR__ . '/_layout.php';
-require_once dirname(__DIR__) . '/api/lib/db.php';
+require_once dirname(__DIR__) . '/api/lib/boda.php';
 
 admin_require_login();
 
-$rsvps = rsvp_list_all();
-$yes = 0;
-$no = 0;
-$guests = 0;
-foreach ($rsvps as $r) {
-    if (!empty($r['attending'])) {
-        $yes++;
-        $guests += (int)($r['guests'] ?? 1);
+$flash = '';
+$flashErr = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!admin_csrf_check($_POST['csrf'] ?? null)) {
+        $flashErr = 'La sesión ha caducado. Recarga la página e inténtalo de nuevo.';
     } else {
-        $no++;
+        $to = trim((string)($_POST['notify_to'] ?? ''));
+        if ($to !== '' && !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            $flashErr = 'Ese email no parece correcto.';
+        } else {
+            $cfg = boda_config();
+            $cfg['notify_to'] = $to;
+            boda_config_save($cfg);
+            $flash = $to === '' ? 'Avisos por email desactivados.' : 'Guardado: los avisos llegarán a ' . $to . '.';
+        }
     }
 }
 
+$c = rsvp2_counts(boda_rsvp_all());
+$inv = boda_invitations_with_answers();
+$sinContestar = count(array_filter($inv, static fn($r) => !$r['rsvp_id']));
 $pendingPhotos = 0;
-$approvedPhotos = 0;
 try {
-    $pdo = db();
-    $pendingPhotos = (int)$pdo->query('SELECT COUNT(*) FROM photos WHERE approved = 0')->fetchColumn();
-    $approvedPhotos = (int)$pdo->query('SELECT COUNT(*) FROM photos WHERE approved = 1')->fetchColumn();
+    $pendingPhotos = (int)db()->query('SELECT COUNT(*) FROM photos WHERE approved = 0')->fetchColumn();
 } catch (Throwable $e) {
-    // ignore
 }
+$site = boda_public_site();
+$deadline = $site['fields']['deadline'] ?? '';
+$csrf = admin_csrf_token();
 
-admin_layout_start('Dashboard', 'index');
+admin_layout_start('Inicio', 'index');
 ?>
-<h1>Dashboard</h1>
-<p class="muted">Panel privado de la boda. Los invitados no ven esta URL en el menú público.</p>
+<h1>Hola, Fran y Bea</h1>
+<?php if ($flash): ?><div class="msg msg-ok"><?= h($flash) ?></div><?php endif; ?>
+<?php if ($flashErr): ?><div class="msg msg-err"><?= h($flashErr) ?></div><?php endif; ?>
 
 <div class="stats">
-  <div class="stat"><b><?= (int)$yes ?></b><span>Asisten</span></div>
-  <div class="stat"><b><?= (int)$guests ?></b><span>Personas (sí)</span></div>
-  <div class="stat"><b><?= (int)$no ?></b><span>No asisten</span></div>
-  <div class="stat"><b><?= count($rsvps) ?></b><span>RSVPs totales</span></div>
-  <div class="stat"><b><?= (int)$pendingPhotos ?></b><span>Fotos pendientes</span></div>
-  <div class="stat"><b><?= (int)$approvedPhotos ?></b><span>Fotos aprobadas</span></div>
+  <div class="stat"><b><?= (int)$c['vienen'] ?></b><span>Personas vienen</span></div>
+  <div class="stat"><b><?= (int)$c['no'] ?></b><span>No pueden</span></div>
+  <div class="stat"><b><?= count($inv) ?></b><span>Invitaciones</span></div>
+  <div class="stat"><b><?= (int)$sinContestar ?></b><span>Sin contestar</span></div>
+  <div class="stat"><b><?= (int)$pendingPhotos ?></b><span>Fotos por revisar</span></div>
+</div>
+<?php if ($deadline): ?><p class="muted">Fecha límite para confirmar: <?= h(date('d/m/Y', strtotime($deadline))) ?>.</p><?php endif; ?>
+
+<div class="card" style="margin-top:1rem">
+  <div class="row-actions">
+    <a class="btn" href="invitaciones.php">Invitaciones y enlaces</a>
+    <a class="btn btn-ghost" href="rsvps.php">Confirmaciones</a>
+    <a class="btn btn-ghost" href="rsvps_export.php">Descargar Excel</a>
+    <a class="btn btn-ok" href="photos.php">Fotos de invitados<?= $pendingPhotos ? ' (' . $pendingPhotos . ')' : '' ?></a>
+  </div>
 </div>
 
-<div class="card" style="margin-top:1.25rem">
-  <div class="row-actions">
-    <a class="btn" href="rsvps.php">Ver confirmaciones</a>
-    <a class="btn btn-ghost" href="rsvps_export.php">Descargar CSV</a>
-    <a class="btn btn-ok" href="photos.php">Moderar fotos<?= $pendingPhotos ? ' (' . $pendingPhotos . ')' : '' ?></a>
-  </div>
+<div class="card">
+  <h2 style="margin-top:0">Avisos por email</h2>
+  <p class="muted">Cada vez que alguien confirma o cambia su respuesta, os llega un email con el detalle.</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+    <label for="notify_to">Enviar los avisos a</label>
+    <input type="email" id="notify_to" name="notify_to" value="<?= h(boda_notify_to()) ?>" placeholder="vosotros@correo.com">
+    <button class="btn" type="submit">Guardar</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">El diseño y los textos</h2>
+  <p class="muted">Colores, portada, fotos, programa y datos de la boda se cambian desde vuestro enlace privado de la propuesta (el del primer correo). Lo que cambiéis allí sale al momento en la web.</p>
 </div>
 <?php
 admin_layout_end();

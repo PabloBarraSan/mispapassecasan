@@ -18,6 +18,8 @@ declare(strict_types=1);
 const RSVP2_ATTEND = ['todo', 'ceremonia', 'banquete', 'no'];
 const RSVP2_BUS = ['no', 'ida', 'vuelta', 'ida_vuelta'];
 const RSVP2_MAX_GUESTS = 8;
+const RSVP2_LABELS = ['todo' => 'A todo', 'ceremonia' => 'Solo ceremonia', 'banquete' => 'Solo banquete', 'no' => 'No viene'];
+const RSVP2_BUS_LABELS = ['no' => 'No', 'ida' => 'Solo ida', 'vuelta' => 'Solo vuelta', 'ida_vuelta' => 'Ida y vuelta'];
 
 /** @return array{0: ?array, 1: array<string,string>} [registro limpio o null, errores por campo] */
 function rsvp2_validate(array $in, array $opts): array
@@ -43,9 +45,6 @@ function rsvp2_validate(array $in, array $opts): array
         $asistencia = (string)($g['asistencia'] ?? '');
         if ($nombre === '') {
             $errors["guests.$i.nombre"] = 'Falta el nombre';
-        }
-        if ($apellido === '') {
-            $errors["guests.$i.apellido"] = 'Falta el apellido';
         }
         if (!in_array($asistencia, $allowedAttend, true)) {
             $errors["guests.$i.asistencia"] = 'Elige una opción';

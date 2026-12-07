@@ -55,6 +55,31 @@ function db(): PDO
         )'
     );
 
+    // Invitaciones con enlace propio (/i/{code}) y respuestas v2 (una por invitación)
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS invitations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            code TEXT NOT NULL UNIQUE,
+            label TEXT NOT NULL,
+            max_guests INTEGER NOT NULL DEFAULT 2,
+            names TEXT NOT NULL DEFAULT \'[]\',
+            notes TEXT NOT NULL DEFAULT \'\',
+            created_at TEXT NOT NULL,
+            opened_at TEXT
+        )'
+    );
+    $pdo->exec(
+        'CREATE TABLE IF NOT EXISTS rsvp2 (
+            id TEXT PRIMARY KEY,
+            invitation_id INTEGER UNIQUE,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            attending_count INTEGER NOT NULL DEFAULT 0,
+            data TEXT NOT NULL,
+            ip TEXT
+        )'
+    );
+
     migrate_legacy_rsvps($pdo);
     return $pdo;
 }

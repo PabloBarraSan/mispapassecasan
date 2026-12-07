@@ -1,14 +1,22 @@
-# Seguridad básica + SPA-friendly
+# Seguridad básica + enlaces de invitación
 Options -Indexes
 
 <IfModule mod_headers.c>
   Header set X-Content-Type-Options "nosniff"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 </IfModule>
 
-# Forzar HTTPS si el proxy/Plesk lo soporta
-# <IfModule mod_rewrite.c>
-#   RewriteEngine On
-#   RewriteCond %{HTTPS} !=on
-#   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-# </IfModule>
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Enlace personal de cada invitación: /i/familia-garcia-7k2p → la web (el JS lee el código de la URL)
+  RewriteRule ^i/([a-z0-9-]{3,40})/?$ /index.html [L,NC]
+</IfModule>
+
+# La web y los scripts cambian a menudo: que el navegador pregunte siempre si hay versión nueva
+<FilesMatch "\.(html|js|css)$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache"
+  </IfModule>
+</FilesMatch>
