@@ -127,11 +127,16 @@ $action = (string)($_GET['a'] ?? '');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 if ($action === 'status' && $method === 'GET') {
+    require_once dirname(__DIR__) . '/api/lib/rsvp_v2.php';
+    $tests = p_read('rsvp_test.json');
+    $tests = is_array($tests) ? array_values($tests) : [];
     json_respond(200, [
         'ok' => true,
         'maxUpload' => p_max_upload(),
         'state' => p_read('state.json'),
         'photos' => p_photos(),
+        'rsvpTests' => array_reverse($tests),
+        'rsvpCounts' => rsvp2_counts($tests),
     ]);
 }
 
@@ -281,6 +286,39 @@ if ($action === 'photo_update' || $action === 'photo_delete') {
         return ['write' => $out, 'return' => $out];
     });
     json_respond(200, ['ok' => true, 'photos' => $photos]);
+}
+
+/* ---------- Formulario de confirmación en modo prueba ---------- */
+
+if ($action === 'rsvp_test') {
+    require_once dirname(__DIR__) . '/api/lib/rsvp_v2.php';
+    $body = p_body();
+    if (!empty($body['website'])) {
+        json_respond(200, ['ok' => true]);
+    }
+    $state = p_read('state.json');
+    $cfg = is_array($state) && is_array($state['rsvp'] ?? null) ? $state['rsvp'] : [];
+    [$record, $errors] = rsvp2_validate($body, [
+        'split' => $cfg['split'] ?? true,
+        'bus' => $cfg['bus'] ?? false,
+    ]);
+    if ($record === null) {
+        json_respond(422, ['ok' => false, 'error' => 'Revisa los campos marcados', 'fields' => $errors]);
+    }
+    p_locked('rsvp_test.json', static function ($list) use ($record) {
+        $list = is_array($list) ? array_values($list) : [];
+        if (count($list) >= 200) {
+            json_respond(400, ['ok' => false, 'error' => 'Ya hay 200 respuestas de prueba. Borradlas desde la propuesta.']);
+        }
+        $list[] = $record;
+        return ['write' => $list];
+    });
+    json_respond(200, ['ok' => true, 'id' => $record['id']]);
+}
+
+if ($action === 'rsvp_clear') {
+    p_locked('rsvp_test.json', static fn($l) => ['write' => []]);
+    json_respond(200, ['ok' => true]);
 }
 
 json_respond(400, ['ok' => false, 'error' => 'Acción no válida']);

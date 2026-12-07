@@ -107,6 +107,22 @@ legend .t { font-size: 18px; font-weight: 600; }
 details summary { cursor: pointer; font-size: 14px; color: var(--muted); }
 details pre { white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; color: var(--muted); background: var(--bg); padding: 10px; border-radius: 8px; }
 
+/* Programa, formulario y pruebas */
+.row-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn.small { padding: 8px 14px; font-size: 14px; border-radius: 10px; }
+a.btn { text-decoration: none; text-align: center; display: inline-block; }
+.pill.link { text-decoration: none; color: var(--fg); font-weight: 600; }
+.prog { display: grid; gap: 8px; }
+.prog-row { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.prog-row input { width: 100%; font: inherit; font-size: 16px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; }
+.prog-row button { background: none; border: 0; color: var(--muted); font-size: 22px; cursor: pointer; padding: 4px 8px; }
+.opt.check input { position: static; opacity: 1; pointer-events: auto; width: 20px; height: 20px; accent-color: var(--accent); }
+.tests { display: grid; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.tests-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.resp { border-top: 1px solid var(--line); padding-top: 8px; font-size: 14px; display: grid; gap: 2px; }
+.resp .who { font-weight: 600; }
+.resp .meta { color: var(--muted); font-size: 13px; }
+
 /* Vista previa */
 .preview-col { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); display: grid; gap: 10px; min-width: 0; max-height: calc(100vh - 32px); overflow: auto; border-radius: 16px; }
 .device-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
@@ -127,7 +143,7 @@ details pre { white-space: pre-wrap; word-break: break-word; font-family: ui-mon
 /* ---------- Maqueta: colores --p-* = claves de tokens en js/styles.js ---------- */
 .mock { --p-ink:#14221c; --p-inkSoft:#3d4f45; --p-paper:#f6f3ec; --p-paperDeep:#ebe4d6; --p-sage:#5f7a68; --p-sageDeep:#3e5a4a; --p-moss:#1e3a2f; --p-coral:#c45c4a; --p-gold:#c4a35a;
   --p-display: "Fraunces", Georgia, serif; --p-body: "Sora", "Helvetica Neue", sans-serif;
-  border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--p-paper); color: var(--p-ink); font-family: var(--p-body);
+  position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--p-paper); color: var(--p-ink); font-family: var(--p-body);
   box-shadow: 0 18px 50px -24px rgba(0,0,0,.35); color-scheme: light; }
 .mock * { transition: color .35s, background-color .35s, border-color .35s; }
 .m-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
@@ -204,7 +220,7 @@ details pre { white-space: pre-wrap; word-break: break-word; font-family: ui-mon
     <span class="eyebrow">mispapassecasan.es · vuestra web</span>
     <h1>Fran y Bea, <em>¡a elegir!</em></h1>
     <p>Probad colores, letras y portadas: la maqueta cambia al momento con vuestras fotos. No hay que darle a guardar: todo se guarda solo y podéis volver cuando queráis con este mismo enlace, cada uno desde su móvil.</p>
-    <span class="pill" id="sync"><i></i><span>Conectando…</span></span>
+    <div class="row-btns"><span class="pill" id="sync"><i></i><span>Conectando…</span></span><a class="pill link" id="full-top" href="#">Ver la web completa →</a></div>
     <div class="banner" id="nokey" hidden>Este enlace está incompleto, así que no se guardará nada. Abrid el enlace entero que os mandó Pablo.</div>
   </header>
 
@@ -256,11 +272,39 @@ details pre { white-space: pre-wrap; word-break: break-word; font-family: ui-mon
           <div class="field"><label for="f-time">Hora de la ceremonia</label><input type="time" id="f-time" value="12:00"></div>
         </div>
         <div class="field"><label for="f-ceremony">Lugar de la ceremonia</label><input id="f-ceremony" placeholder="Nombre y dirección"></div>
-        <div class="field"><label for="f-party">Lugar de la celebración</label><input id="f-party" placeholder="Nombre, dirección y hora"></div>
+        <div class="row2">
+          <div class="field"><label for="f-party">Lugar de la celebración</label><input id="f-party" placeholder="Nombre y dirección"></div>
+          <div class="field"><label for="f-partyTime">Hora de la celebración</label><input type="time" id="f-partyTime"></div>
+        </div>
+        <div class="field"><label for="f-dress">Dress code (opcional)</label><input id="f-dress" placeholder="Por ejemplo: de tarde, evitad el blanco"></div>
+        <div class="field"><label for="f-parking">Aparcamiento (opcional)</label><input id="f-parking" placeholder="Por ejemplo: parking gratuito en la finca"></div>
+        <div class="field"><label for="f-story">Nuestra historia (la cuenta Luca)</label><textarea id="f-story" placeholder="Si lo dejáis vacío ponemos un texto nuestro. Un párrafo por línea."></textarea></div>
         <div class="field"><label for="f-deadline">Que confirmen antes del</label><input type="date" id="f-deadline"></div>
         <div class="field"><label for="f-iban">IBAN para regalos (opcional)</label><input id="f-iban" placeholder="ES00 0000 0000 0000 0000 0000" inputmode="text"></div>
         <div class="field"><label for="f-email">Email donde os avisamos de cada confirmación</label><input type="email" id="f-email" placeholder="vosotros@correo.com"></div>
-        <div class="field"><label for="f-notes">Ideas, textos o cambios</label><textarea id="f-notes" placeholder="Lo que queráis contar en «Nuestra historia», cosas que quitar o añadir, una web que os haya gustado…"></textarea></div>
+        <div class="field"><label for="f-notes">Ideas o cambios para Pablo</label><textarea id="f-notes" placeholder="Cosas que quitar o añadir, una web que os haya gustado…"></textarea></div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="n">6</span><span class="t">Programa del día</span></legend>
+        <p class="hint">Las horas de cada momento. Si lo dejáis vacío, la sección no aparece.</p>
+        <div class="prog" id="prog"></div>
+        <div class="row-btns"><button type="button" class="btn ghost small" id="prog-add">Añadir momento</button><button type="button" class="btn ghost small" id="prog-example">Rellenar con un ejemplo</button></div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="n">7</span><span class="t">Formulario de confirmación</span></legend>
+        <p class="hint">Cada invitado confirma por sí mismo y por quien venga con él: nombre, si viene, alergias y menú infantil.</p>
+        <label class="opt check"><input type="checkbox" id="r-split"><span><span class="name">Ceremonia y banquete por separado</span><span class="desc">Opciones: a todo, solo ceremonia, solo banquete o no</span></span></label>
+        <label class="opt check"><input type="checkbox" id="r-bus"><span><span class="name">Preguntar por el autobús</span><span class="desc">Ida, vuelta, ida y vuelta o no</span></span></label>
+        <div class="field" id="r-bus-text-wrap" hidden><label for="r-bus-text">Salida del autobús</label><input id="r-bus-text" placeholder="Por ejemplo: sale de la plaza del pueblo a las 12:00"></div>
+        <label class="opt check"><input type="checkbox" id="r-song"><span><span class="name">Preguntar por una canción</span><span class="desc">«¿Qué canción no puede faltar en la fiesta?»</span></span></label>
+        <a class="btn" id="try-form" href="#">Probar el formulario</a>
+        <div class="tests">
+          <div class="tests-head"><b>Respuestas de prueba</b><span id="tests-count" class="hint"></span></div>
+          <div id="tests-list"></div>
+          <div class="row-btns"><button type="button" class="btn ghost small" id="tests-refresh">Actualizar</button><button type="button" class="btn ghost small" id="tests-clear">Borrar las pruebas</button></div>
+        </div>
       </fieldset>
 
       <div class="finish">
@@ -278,49 +322,32 @@ details pre { white-space: pre-wrap; word-break: break-word; font-family: ui-mon
 
     <aside class="preview-col" id="preview" aria-label="Vista previa">
       <div class="device-bar"><span id="combo"></span><button type="button" class="close-preview" id="close-preview">Cerrar</button></div>
+      <a class="btn full-link" id="full-link" href="#">Ver la web completa →</a>
       <div class="mock" id="mock" data-style="foto"></div>
     </aside>
   </div>
 </div>
 <button type="button" class="fab" id="fab"><span class="dots" id="fab-dots"></span>Ver cómo queda</button>
 
+<script src="./shared.js"></script>
 <script>
 (function () {
   'use strict';
+  var B = window.Boda;
   var API = './api.php';
-  var KEY = (location.hash.match(/k=([A-Za-z0-9_-]+)/) || [])[1] || '';
-
-  var PALETTES = [
-    { id: 'pinar', name: 'Pinar', desc: 'Sacada de vuestras fotos: marrón, pino y luz de tarde', t: { ink:'#2a2118', inkSoft:'#5c4d3f', paper:'#f8f3ea', paperDeep:'#ece2d2', sage:'#7f8b62', sageDeep:'#5b6844', moss:'#4a3426', coral:'#b4703c', gold:'#d4b06e' } },
-    { id: 'actual', name: 'Bosque', desc: 'Verde salvia, crema y coral (la de ahora)', t: { ink:'#14221c', inkSoft:'#3d4f45', paper:'#f6f3ec', paperDeep:'#ebe4d6', sage:'#5f7a68', sageDeep:'#3e5a4a', moss:'#1e3a2f', coral:'#c45c4a', gold:'#c4a35a' } },
-    { id: 'olivo', name: 'Olivo y limón', desc: 'Verde oliva con amarillo mostaza', t: { ink:'#24251c', inkSoft:'#545642', paper:'#f8f5e9', paperDeep:'#ece6cf', sage:'#80833f', sageDeep:'#5f6233', moss:'#3b3d1f', coral:'#c58f12', gold:'#e0bd4f' } },
-    { id: 'mar', name: 'Mediterráneo', desc: 'Azul mar con toques de teja', t: { ink:'#14233a', inkSoft:'#3f5068', paper:'#f7f4ee', paperDeep:'#e4ebf1', sage:'#4f7ea8', sageDeep:'#2c5a86', moss:'#173a5e', coral:'#c9643c', gold:'#e0b064' } },
-    { id: 'rosa', name: 'Rosa y burdeos', desc: 'Rosa empolvado, romántico', t: { ink:'#2e1a1f', inkSoft:'#6a4c53', paper:'#fbf5f2', paperDeep:'#f2e2dc', sage:'#b9808a', sageDeep:'#9c5a64', moss:'#5c1f2c', coral:'#b0405a', gold:'#c9a36a' } },
-    { id: 'noche', name: 'Noche y dorado', desc: 'Azul noche elegante con oro', t: { ink:'#1a1d2b', inkSoft:'#4a4f66', paper:'#f5f2ea', paperDeep:'#e8e2d3', sage:'#6b7394', sageDeep:'#3d4466', moss:'#1c2240', coral:'#b8892c', gold:'#d9b45c' } },
-    { id: 'lavanda', name: 'Lavanda de campo', desc: 'Lila suave con melocotón', t: { ink:'#2a2433', inkSoft:'#5d556b', paper:'#f7f5f8', paperDeep:'#ebe6ef', sage:'#8f80ab', sageDeep:'#6e5f8c', moss:'#3e3358', coral:'#cf7a5a', gold:'#c7b27a' } }
-  ];
-  var TYPES = [
-    { id: 'actual', name: 'Moderna con carácter', desc: 'La de ahora', display: '"Fraunces", Georgia, serif', body: '"Sora", "Helvetica Neue", sans-serif' },
-    { id: 'clasica', name: 'Clásica y fina', desc: 'Elegante, de toda la vida', display: '"Cormorant Garamond", Georgia, serif', body: '"Jost", "Helvetica Neue", sans-serif' },
-    { id: 'revista', name: 'De revista', desc: 'Contrastada y con presencia', display: '"DM Serif Display", Georgia, serif', body: '"DM Sans", "Helvetica Neue", sans-serif' },
-    { id: 'cercana', name: 'Cercana y redonda', desc: 'Amable y familiar', display: '"Young Serif", Georgia, serif', body: '"Nunito", "Helvetica Neue", sans-serif' },
-    { id: 'caligrafia', name: 'Caligrafía', desc: 'Letra de invitación escrita a mano', display: '"Pinyon Script", "Brush Script MT", cursive', body: '"Lora", Georgia, serif' }
-  ];
-  var STYLES = [
-    { id: 'foto', name: 'Foto a pantalla completa', desc: 'Vuestra foto grande de fondo' },
-    { id: 'papel', name: 'Invitación de papel', desc: 'Tarjeta clásica con la foto en arco' },
-    { id: 'luca', name: 'La invitación de Luca', desc: 'Polaroid, letra a mano y sus dibujos' }
-  ];
+  var KEY = B.KEY;
+  var PALETTES = B.PALETTES, TYPES = B.TYPES, STYLES = B.STYLES;
   var PLANS = [
     { id: 'tenemos', name: 'Tenemos fotos', desc: 'Las subimos aquí' },
     { id: 'sesion', name: 'Queremos hacernos unas', desc: 'Una sesión sencilla los tres antes de lanzar la web' },
     { id: 'ilustracion', name: 'Mejor sin fotos', desc: 'Ilustraciones y los dibujos de Luca' }
   ];
-  var FIELDS = ['date', 'time', 'ceremony', 'party', 'deadline', 'iban', 'email', 'notes'];
+  var FIELDS = ['date', 'time', 'ceremony', 'party', 'partyTime', 'deadline', 'iban', 'email', 'dress', 'parking', 'story', 'notes'];
 
-  var state = { palette: 'pinar', type: 'actual', style: 'foto', plan: 'tenemos', fields: {}, done: null };
+  var state = { palette: 'pinar', type: 'clasica', style: 'foto', plan: 'tenemos', fields: {}, program: [], rsvp: { split: true, bus: false, busText: '', song: true }, done: null };
+  var rsvpTests = [], rsvpCounts = null;
   var photos = [];          // metadatos del servidor
-  var blobUrls = {};        // id -> object URL
+  var blobUrls = B.blobUrls; // id -> object URL
   var maxUpload = 2 * 1024 * 1024;
   var online = false;
 
@@ -567,6 +594,7 @@ details pre { white-space: pre-wrap; word-break: break-word; font-family: ui-mon
 
     mock.append(nav, hero, count, where, rsvp, gal, el('footer', 'm-foot', dateLabel ? 'Fran & Bea · ' + dateLabel : 'Fran & Bea'));
 
+    if (typeof renderLinks === 'function') renderLinks();
     $('combo').textContent = pal.name + ' · ' + typ.name + ' · ' + sty.name;
     var dots = $('fab-dots'); dots.textContent = ''; ['paper', 'moss', 'coral'].forEach(function (k) { var d = el('i'); d.style.background = pal.t[k]; dots.append(d); });
     $('summary').textContent = summary(pal, typ, sty);
@@ -579,6 +607,76 @@ details pre { white-space: pre-wrap; word-break: break-word; font-family: ui-mon
       .forEach(function (x) { if (x[1]) lines.push(x[0] + ': ' + x[1]); });
     return lines.join('\n');
   }
+
+  /* ---------- Programa ---------- */
+  function renderProgram() {
+    var box = $('prog'); box.textContent = '';
+    (state.program || []).forEach(function (row, i) {
+      var r = el('div', 'prog-row');
+      var t = el('input'); t.type = 'time'; t.value = row.time || ''; t.setAttribute('aria-label', 'Hora');
+      var w = el('input'); w.placeholder = 'Qué pasa'; w.value = row.what || ''; w.setAttribute('aria-label', 'Momento'); w.maxLength = 80;
+      var x = el('button', null, '×'); x.type = 'button'; x.setAttribute('aria-label', 'Quitar');
+      t.addEventListener('input', function () { row.time = t.value; queueSave(); });
+      w.addEventListener('input', function () { row.what = w.value; queueSave(); });
+      x.addEventListener('click', function () { state.program.splice(i, 1); renderProgram(); queueSave(); });
+      r.append(t, w, x); box.append(r);
+    });
+    $('prog-example').hidden = (state.program || []).length > 0;
+  }
+  $('prog-add').addEventListener('click', function () {
+    state.program = state.program || []; state.program.push({ time: '', what: '' }); renderProgram();
+    var ins = $('prog').querySelectorAll('input'); if (ins.length) ins[ins.length - 2].focus();
+  });
+  $('prog-example').addEventListener('click', function () {
+    state.program = [{ time: '12:30', what: 'Llegada de invitados' }, { time: '13:00', what: 'Ceremonia' }, { time: '14:00', what: 'Cóctel' }, { time: '15:30', what: 'Comida' }, { time: '18:00', what: 'Fiesta' }];
+    renderProgram(); queueSave();
+  });
+
+  /* ---------- Configuración del formulario ---------- */
+  function renderRsvpCfg() {
+    var rc = state.rsvp = state.rsvp || {};
+    $('r-split').checked = rc.split !== false; $('r-bus').checked = !!rc.bus; $('r-song').checked = rc.song !== false;
+    $('r-bus-text').value = rc.busText || ''; $('r-bus-text-wrap').hidden = !rc.bus;
+  }
+  ['r-split', 'r-bus', 'r-song'].forEach(function (id) {
+    $(id).addEventListener('change', function (e) {
+      var k = { 'r-split': 'split', 'r-bus': 'bus', 'r-song': 'song' }[id];
+      state.rsvp = state.rsvp || {}; state.rsvp[k] = e.target.checked; renderRsvpCfg(); queueSave();
+    });
+  });
+  $('r-bus-text').addEventListener('input', function (e) { state.rsvp.busText = e.target.value; queueSave(); });
+
+  function renderTests() {
+    var list = $('tests-list'); list.textContent = '';
+    var c = rsvpCounts;
+    $('tests-count').textContent = c && c.respuestas ? c.respuestas + ' respuestas · ' + c.vienen + ' vienen · ' + c.no + ' no' + (c.infantil ? ' · ' + c.infantil + ' menú infantil' : '') + (c.dietas ? ' · ' + c.dietas + ' con dieta' : '') : 'Aún ninguna';
+    rsvpTests.slice(0, 20).forEach(function (r) {
+      var d = el('div', 'resp');
+      d.append(el('span', 'who', r.guests.map(function (g) { return g.nombre + ' ' + g.apellido; }).join(', ')));
+      d.append(el('span', 'meta', r.guests.map(function (g) { return g.nombre + ': ' + (B.ATTEND[g.asistencia] || g.asistencia) + (g.infantil ? ', menú infantil' : '') + (g.dieta ? ', ' + g.dieta : ''); }).join(' · ')));
+      var extra = [];
+      if (r.bus) extra.push('Autobús: ' + (B.BUS[r.bus] || r.bus));
+      if (r.cancion) extra.push('Canción: ' + r.cancion);
+      if (r.comentarios) extra.push('«' + r.comentarios + '»');
+      if (extra.length) d.append(el('span', 'meta', extra.join(' · ')));
+      list.append(d);
+    });
+  }
+  function refreshTests() { return api('status').then(function (d) { rsvpTests = d.rsvpTests || []; rsvpCounts = d.rsvpCounts; renderTests(); }); }
+  $('tests-refresh').addEventListener('click', function () { refreshTests().catch(function (e) { setSync('err', e.message); }); });
+  $('tests-clear').addEventListener('click', function () {
+    var b = $('tests-clear');
+    if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.textContent = '¿Seguro? Toca otra vez'; setTimeout(function () { delete b.dataset.confirm; b.textContent = 'Borrar las pruebas'; }, 4000); return; }
+    api('rsvp_clear', { json: {} }).then(refreshTests).then(function () { delete b.dataset.confirm; b.textContent = 'Borrar las pruebas'; }).catch(function (e) { setSync('err', e.message); });
+  });
+
+  function renderLinks() {
+    if (!KEY) return;
+    var full = B.versionUrl(state.style);
+    $('full-link').href = full; $('full-top').href = full;
+    $('try-form').href = B.versionUrl(state.style, '&go=confirmar');
+  }
+  function renderExtras() { renderProgram(); renderRsvpCfg(); renderTests(); renderLinks(); }
 
   /* ---------- Final ---------- */
   function showDone() {
@@ -615,7 +713,7 @@ details pre { white-space: pre-wrap; word-break: break-word; font-family: ui-mon
       }
       photos = d.photos || [];
       syncForm(); renderPhotos(); render(); showDone();
-      if (window.onStateLoaded) window.onStateLoaded();
+      rsvpTests = d.rsvpTests || []; rsvpCounts = d.rsvpCounts || null; renderExtras();
       setSync('ok', d.state && d.state.savedAt ? 'Todo guardado' : 'Listo: lo que elijáis se guarda solo');
     }).catch(function (e) {
       if (/no válido/i.test(e.message)) $('nokey').hidden = false;
