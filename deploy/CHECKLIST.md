@@ -8,7 +8,8 @@ IP Plesk: **217.13.84.160**
 ## Hecho
 
 - [x] Dominio + Git → `/httpdocs`
-- [x] Webhook GitHub → Plesk (push a `main` = deploy). Añadido 2026-12-07; antes había que pulsar Pull a mano
+- [x] **Deploy: GitHub Actions → FTPS** (`.github/workflows/deploy.yml`). Cada push a `main` sube los ficheros a `httpdocs` sin borrar nada (`data/` y `uploads/` se conservan). Secretos `FTP_USER` y `FTP_PASSWORD` en GitHub.
+- [ ] Plesk Git NO puede desplegar: el servidor no conecta con github.com (timeout a todas sus IPs, 2026-12-07). El webhook de Plesk sigue dado de alta pero falla; si el proveedor desbloquea GitHub, volvería a funcionar
 - [x] Hook: `mkdir/chmod data/`
 - [x] DNS A → `217.13.84.160`
 - [x] SSL Let's Encrypt (mispapassecasan.es + www), redirect HTTP→HTTPS
