@@ -41,24 +41,23 @@ jobs:
           FTP_USER: ${{ secrets.FTP_USER }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
-          umask 077
-          printf 'machine hostingdv5.digitalvalue.es login %s password %s\n' "$FTP_USER" "$FTP_PASSWORD" > ~/.netrc
+          # Sin .netrc: la contraseña lleva '#'. Se quitan saltos de línea por si el secreto los trae.
+          U="$(printf %s "$FTP_USER" | tr -d '\r\n')"
+          P="$(printf %s "$FTP_PASSWORD" | tr -d '\r\n')"
           lftp -c "
             set ftp:ssl-force true;
             set ftp:ssl-protect-data true;
             set ssl:verify-certificate true;
-            debug -t 3;
             set ftp:passive-mode true;
             set net:max-retries 2;
             set net:timeout 30;
-            open ftp://hostingdv5.digitalvalue.es;
+            open --user '$U' --password '$P' ftp://hostingdv5.digitalvalue.es;
             mirror --reverse --verbose --parallel=4 \
               --exclude-glob .git/ --exclude-glob .github/ --exclude-glob .gitignore \
               --exclude-glob deploy/*.local \
               ./ httpdocs/;
             mkdir -p -f httpdocs/data httpdocs/uploads/pending;
           "
-          rm -f ~/.netrc
 
       - name: Comprobar que la web responde
         run: |
