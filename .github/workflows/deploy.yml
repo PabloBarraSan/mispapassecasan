@@ -47,7 +47,9 @@ jobs:
             set ftp:ssl-force true;
             set ftp:ssl-protect-data true;
             set ssl:verify-certificate true;
-            set net:max-retries 3;
+            debug -t 3;
+            set ftp:passive-mode true;
+            set net:max-retries 2;
             set net:timeout 30;
             open ftp://hostingdv5.digitalvalue.es;
             mirror --reverse --verbose --parallel=4 \
