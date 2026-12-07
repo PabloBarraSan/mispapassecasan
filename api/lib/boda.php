@@ -219,8 +219,29 @@ function boda_invitations_with_answers(): array
 
 /* ---------------- Confirmaciones v2 ---------------- */
 
-/** Guarda (o actualiza si es de una invitación) una confirmación ya validada. */
-function boda_rsvp_save(array $record, ?array $inv): array
+/** Respuesta del enlace general por su token de edición (guardado en el móvil de quien confirmó). */
+function boda_rsvp_by_token(string $token): ?array
+{
+    if (!preg_match('/^[a-f0-9]{24}$/', $token)) {
+        return null;
+    }
+    $st = db()->prepare('SELECT id, created_at, updated_at, data FROM rsvp2 WHERE invitation_id IS NULL AND data LIKE ?');
+    $st->execute(['%"token":"' . $token . '"%']);
+    foreach ($st->fetchAll() as $row) {
+        $d = json_decode((string)$row['data'], true);
+        if (is_array($d) && hash_equals((string)($d['token'] ?? ''), $token)) {
+            $row['record'] = $d;
+            return $row;
+        }
+    }
+    return null;
+}
+
+/**
+ * Guarda una confirmación ya validada. Se actualiza en vez de duplicarse si es de una invitación
+ * o si llega con el token de edición de una respuesta anterior (enlace general).
+ */
+function boda_rsvp_save(array $record, ?array $inv, string $editToken = ''): array
 {
     $pdo = db();
     $attending = count(array_filter($record['guests'], static fn($g) => $g['asistencia'] !== 'no'));
@@ -232,7 +253,10 @@ function boda_rsvp_save(array $record, ?array $inv): array
             $st = $pdo->prepare('SELECT id, created_at FROM rsvp2 WHERE invitation_id = ?');
             $st->execute([(int)$inv['id']]);
             $existing = $st->fetch() ?: null;
+        } elseif ($editToken !== '') {
+            $existing = boda_rsvp_by_token($editToken);
         }
+        $record['token'] = $existing && !$inv ? $editToken : ($inv ? '' : bin2hex(random_bytes(12)));
         if ($existing) {
             $record['id'] = $existing['id'];
             $record['createdAt'] = $existing['created_at'];
@@ -249,7 +273,7 @@ function boda_rsvp_save(array $record, ?array $inv): array
         $pdo->rollBack();
         throw $e;
     }
-    return ['id' => $record['id'], 'updated' => (bool)$existing, 'record' => $record];
+    return ['id' => $record['id'], 'updated' => (bool)$existing, 'record' => $record, 'token' => $record['token']];
 }
 
 /** Todas las confirmaciones v2, con la invitación (si la hay). */

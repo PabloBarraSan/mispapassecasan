@@ -6,7 +6,6 @@ function admin_layout_start(string $pageTitle, string $active = ''): void
 {
     $nav = [
         'index' => ['Inicio', 'index.php'],
-        'invitaciones' => ['Invitaciones', 'invitaciones.php'],
         'rsvps' => ['Confirmaciones', 'rsvps.php'],
         'photos' => ['Fotos', 'photos.php'],
     ];

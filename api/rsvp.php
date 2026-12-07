@@ -15,6 +15,18 @@ require_once __DIR__ . '/lib/rate_limit.php';
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 
+// GET ?edit=TOKEN → la respuesta guardada en este móvil, para enseñarla y poder cambiarla
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && isset($_GET['edit'])) {
+    $row = boda_rsvp_by_token((string)$_GET['edit']);
+    if (!$row) {
+        json_respond(404, ['ok' => false, 'error' => 'No encontramos esa respuesta']);
+    }
+    $d = $row['record'];
+    json_respond(200, ['ok' => true, 'response' => [
+        'guests' => $d['guests'] ?? [], 'bus' => $d['bus'] ?? null, 'cancion' => $d['cancion'] ?? '',
+        'comentarios' => $d['comentarios'] ?? '', 'updatedAt' => $row['updated_at'],
+    ]]);
+}
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     json_respond(405, ['ok' => false, 'error' => 'Método no permitido']);
 }
@@ -54,7 +66,7 @@ if ($inv && count($record['guests']) > (int)$inv['max_guests']) {
 }
 
 try {
-    $saved = boda_rsvp_save($record, $inv);
+    $saved = boda_rsvp_save($record, $inv, $inv ? '' : strtolower(trim((string)($body['edit'] ?? ''))));
 } catch (Throwable $e) {
     json_respond(500, ['ok' => false, 'error' => 'No se pudo guardar. Inténtalo de nuevo en un momento.']);
 }
@@ -62,4 +74,4 @@ try {
 boda_backup_daily();
 boda_notify($saved['record'], $inv, $saved['updated']);
 
-json_respond(200, ['ok' => true, 'id' => $saved['id'], 'updated' => $saved['updated']]);
+json_respond(200, ['ok' => true, 'id' => $saved['id'], 'updated' => $saved['updated'], 'edit' => $saved['token']]);

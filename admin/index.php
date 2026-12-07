@@ -45,16 +45,16 @@ admin_layout_start('Inicio', 'index');
 <div class="stats">
   <div class="stat"><b><?= (int)$c['vienen'] ?></b><span>Personas vienen</span></div>
   <div class="stat"><b><?= (int)$c['no'] ?></b><span>No pueden</span></div>
-  <div class="stat"><b><?= count($inv) ?></b><span>Invitaciones</span></div>
-  <div class="stat"><b><?= (int)$sinContestar ?></b><span>Sin contestar</span></div>
+  <div class="stat"><b><?= (int)$c['respuestas'] ?></b><span>Respuestas</span></div>
   <div class="stat"><b><?= (int)$pendingPhotos ?></b><span>Fotos por revisar</span></div>
 </div>
 <?php if ($deadline): ?><p class="muted">Fecha límite para confirmar: <?= h(date('d/m/Y', strtotime($deadline))) ?>.</p><?php endif; ?>
 
 <div class="card" style="margin-top:1rem">
+  <p style="margin-top:0">Enlace para mandar a los invitados: <b>https://mispapassecasan.es</b>
+    <button class="btn btn-sm btn-ghost" type="button" data-copy="https://mispapassecasan.es">Copiar</button></p>
   <div class="row-actions">
-    <a class="btn" href="invitaciones.php">Invitaciones y enlaces</a>
-    <a class="btn btn-ghost" href="rsvps.php">Confirmaciones</a>
+    <a class="btn" href="rsvps.php">Confirmaciones</a>
     <a class="btn btn-ghost" href="rsvps_export.php">Descargar Excel</a>
     <a class="btn btn-ok" href="photos.php">Fotos de invitados<?= $pendingPhotos ? ' (' . $pendingPhotos . ')' : '' ?></a>
   </div>
@@ -76,4 +76,5 @@ admin_layout_start('Inicio', 'index');
   <p class="muted">Colores, portada, fotos, programa y datos de la boda se cambian desde vuestro enlace privado de la propuesta (el del primer correo). Lo que cambiéis allí sale al momento en la web.</p>
 </div>
 <?php
+admin_copy_script();
 admin_layout_end();

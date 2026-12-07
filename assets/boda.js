@@ -45,6 +45,7 @@
     load: function () { return fetch('/api/site.php', { cache: 'no-cache' }).then(json).then(function (d) { return d.site; }); },
     photoUrl: function (p) { return Promise.resolve('/api/site.php?photo=' + p.id); },
     invite: function (code) { return fetch('/api/invite.php?code=' + encodeURIComponent(code), { cache: 'no-store' }).then(json); },
+    mine: function (token) { return fetch('/api/rsvp.php?edit=' + encodeURIComponent(token), { cache: 'no-store' }).then(json); },
     submit: function (payload) { return fetch('/api/rsvp.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(json); }
   };
   function inviteCode() {
@@ -55,6 +56,11 @@
 
   /* ---------- Estado ---------- */
   var site = null, invite = null, response = null;
+  // Enlace general: el móvil guarda un token para poder ver y cambiar su respuesta sin duplicarla
+  var TOKEN_KEY = 'boda-fran-bea-respuesta';
+  function getToken() { try { return PREVIEW ? '' : localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function setToken(t) { try { if (PREVIEW) return; if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  function canEdit() { return !!invite || !!getToken(); }
   function f(k) { return ((site.fields || {})[k] || '').trim(); }
   function byRole(role) { return site.photos.filter(function (p) { return p.role === role; }); }
   function setImg(node, prop, p) { if (!p) return; src.photoUrl(p).then(function (u) { node.style.setProperty(prop, 'url("' + u + '")'); }).catch(function () {}); }
@@ -201,7 +207,7 @@
     var dl = shortDate(f('deadline'));
     var faq = $('faq'); faq.textContent = '';
     var qs = [
-      ['¿Hasta cuándo puedo confirmar?', dl ? 'Hasta el ' + dl + '. Y si cambian tus planes, puedes cambiar tu respuesta con el mismo enlace.' : 'Cuanto antes mejor. Si cambian tus planes, puedes cambiar tu respuesta con el mismo enlace.'],
+      ['¿Hasta cuándo puedo confirmar?', dl ? 'Hasta el ' + dl + '. Si cambian tus planes, entra desde el mismo móvil y cambia tu respuesta.' : 'Cuanto antes mejor. Si cambian tus planes, entra desde el mismo móvil y cambia tu respuesta.'],
       ['¿Puedo llevar acompañante?', invite ? 'Vuestra invitación es para ' + invite.max + (invite.max === 1 ? ' persona' : ' personas') + '. Si tienes cualquier duda, escribe a Fran o a Bea.' : 'En la confirmación puedes añadir a quienes venís juntos. Si tienes dudas, escribe a Fran o a Bea.'],
       ['¿Hay menú infantil o para alergias?', 'Sí. Márcalo en la confirmación de cada persona y lo hablamos con el catering.']
     ];
@@ -424,6 +430,7 @@
     var coming = attending().length > 0;
     var payload = {
       code: invite ? invite.code : '',
+      edit: invite ? '' : getToken(),
       guests: W.guests.map(function (g) { var c = g.asistencia !== 'no'; return { nombre: g.nombre.trim(), apellido: g.apellido.trim(), asistencia: g.asistencia, dieta: c && g.hasDiet ? (g.dieta.trim() || 'Sí (sin especificar)') : '', infantil: c && g.infantil }; }),
       bus: site.rsvp.bus && coming ? W.bus : '',
       cancion: coming && site.rsvp.song ? W.cancion.trim() : '',
@@ -431,7 +438,8 @@
       website: ($('website') || {}).value || ''
     };
     W.sending = true; W.serverError = ''; renderWizard();
-    src.submit(payload).then(function () {
+    src.submit(payload).then(function (d) {
+      if (!invite && d && d.edit) setToken(d.edit);
       response = { guests: payload.guests, bus: payload.bus, cancion: payload.cancion, comentarios: payload.comentarios, updatedAt: new Date().toISOString() };
       renderDone();
     }).catch(function (e) {
@@ -448,9 +456,9 @@
     wiz.append(el('p', 'big', coming ? '¡Qué ilusión, ' + who + '!' : '¡Gracias por avisar, ' + who + '!'),
       el('p', 'lead', coming ? (f('date') ? 'Nos vemos el ' + longDate(f('date')) + '. Guardadlo en el calendario:' : '¡Qué ganas de veros!') : 'Os echaremos de menos. ¡Brindaremos por vosotros!'));
     if (coming) { var cal = calButtons(); if (cal) wiz.append(cal); }
-    var again = el('button', 'btn link', invite ? 'Cambiar mi respuesta' : 'Enviar otra confirmación'); again.type = 'button';
-    again.addEventListener('click', function () { if (!invite) response = null; initWizard(); renderWizard(); focusWizard(); });
-    wiz.append(again);
+    var again = el('button', 'btn link', canEdit() ? 'Cambiar mi respuesta' : 'Enviar otra confirmación'); again.type = 'button';
+    again.addEventListener('click', function () { if (!canEdit()) response = null; initWizard(); renderWizard(); focusWizard(); });
+    wiz.append(again, otherPersonButton());
     box.append(wiz);
     wiz.scrollIntoView({ behavior: 'smooth', block: 'center' });
     renderHero(document.body.dataset.style);
@@ -468,11 +476,19 @@
     if (coming.length) { var cal = calButtons(); if (cal) wiz.append(cal); }
     var edit = el('button', 'btn', 'Cambiar respuesta'); edit.type = 'button';
     edit.addEventListener('click', function () { initWizard(); renderWizard(); focusWizard(); });
-    wiz.append(edit);
+    var actions = el('div', 'wiz-nav'); actions.append(edit, otherPersonButton());
+    wiz.append(actions);
     box.append(wiz);
   }
+  // En el enlace general, alguien puede confirmar por otra persona desde el mismo móvil (p. ej. la abuela)
+  function otherPersonButton() {
+    if (invite) return document.createTextNode('');
+    var b = el('button', 'btn link', 'Confirmar por otra persona'); b.type = 'button';
+    b.addEventListener('click', function () { setToken(''); response = null; initWizard(); renderWizard(); renderHero(document.body.dataset.style); focusWizard(); });
+    return b;
+  }
   function renderRsvp() {
-    if (response && invite) renderAnswered();
+    if (response && canEdit()) renderAnswered();
     else { initWizard(); renderWizard(); }
   }
 
@@ -585,11 +601,15 @@
   function start() {
     if (PREVIEW && !B.KEY) { $('loading').textContent = 'Abrid el enlace completo que os mandó Pablo'; return; }
     var code = inviteCode();
-    var inv = code ? src.invite(code).catch(function (e) { return { error: e }; }) : Promise.resolve(null);
+    var token = getToken();
+    var inv = code ? src.invite(code).catch(function (e) { return { error: e }; })
+      : token ? src.mine(token).then(function (d) { return { response: d.response }; }, function () { setToken(''); return null; })
+      : Promise.resolve(null);
     Promise.all([src.load(), inv]).then(function (res) {
       site = res[0];
       invite = null; response = null;
       if (res[1] && res[1].invitation) { invite = res[1].invitation; response = res[1].response; }
+      else if (res[1] && res[1].response) { response = res[1].response; }
       if (invite) document.title = invite.label + ' · Fran & Bea se casan';
       render();
       var cover = byRole('portada')[0];

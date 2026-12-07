@@ -48,13 +48,12 @@ admin_layout_start('Confirmaciones', 'rsvps');
   <div class="stat"><b><?= (int)$c['bus_ida'] ?> / <?= (int)$c['bus_vuelta'] ?></b><span>Autobús ida / vuelta</span></div>
   <?php endif; ?>
   <div class="stat"><b><?= (int)$c['no'] ?></b><span>No pueden</span></div>
-  <div class="stat"><b><?= count($pendientes) ?></b><span>Invitaciones sin contestar</span></div>
+  <?php if ($pendientes): ?><div class="stat"><b><?= count($pendientes) ?></b><span>Invitaciones sin contestar</span></div><?php endif; ?>
 </div>
 
 <div class="card" style="margin-top:1rem">
   <div class="row-actions">
     <a class="btn" href="rsvps_export.php">Descargar Excel (una fila por persona)</a>
-    <a class="btn btn-ghost" href="invitaciones.php">Ver invitaciones</a>
   </div>
 </div>
 
@@ -86,6 +85,7 @@ admin_layout_start('Confirmaciones', 'rsvps');
   </table>
 </div>
 
+<?php if ($pendientes): ?>
 <h2>Faltan por contestar (<?= count($pendientes) ?> invitaciones · <?= (int)$plazasPendientes ?> plazas)</h2>
 <div class="card">
   <?php if (!$pendientes): ?><p class="muted">Todas las invitaciones tienen respuesta.</p><?php endif; ?>
@@ -93,5 +93,6 @@ admin_layout_start('Confirmaciones', 'rsvps');
     <span class="chip"><?= h($p['label']) ?> (<?= (int)$p['max_guests'] ?>)<?= $p['opened_at'] ? ' · la ha abierto' : '' ?></span>
   <?php endforeach; ?>
 </div>
+<?php endif; ?>
 <?php
 admin_layout_end();
