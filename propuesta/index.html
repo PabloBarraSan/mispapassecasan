@@ -282,6 +282,7 @@ a.btn { text-decoration: none; text-align: center; display: inline-block; }
         <div class="field"><label for="f-story">Nuestra historia (la cuenta Luca)</label><textarea id="f-story" placeholder="Si lo dejáis vacío ponemos un texto nuestro. Un párrafo por línea."></textarea></div>
         <div class="field"><label for="f-deadline">Que confirmen antes del</label><input type="date" id="f-deadline"></div>
         <div class="field"><label for="f-iban">IBAN para regalos (opcional)</label><input id="f-iban" placeholder="ES00 0000 0000 0000 0000 0000" inputmode="text"></div>
+        <div class="field"><label for="f-gift">Texto de regalos (opcional)</label><textarea id="f-gift" placeholder="Si lo dejáis vacío ponemos un texto nuestro."></textarea></div>
         <div class="field"><label for="f-email">Email donde os avisamos de cada confirmación</label><input type="email" id="f-email" placeholder="vosotros@correo.com"></div>
         <div class="field"><label for="f-notes">Ideas o cambios para Pablo</label><textarea id="f-notes" placeholder="Cosas que quitar o añadir, una web que os haya gustado…"></textarea></div>
       </fieldset>
@@ -343,7 +344,7 @@ a.btn { text-decoration: none; text-align: center; display: inline-block; }
     { id: 'sesion', name: 'Queremos hacernos unas', desc: 'Una sesión sencilla los tres antes de lanzar la web' },
     { id: 'ilustracion', name: 'Mejor sin fotos', desc: 'Ilustraciones y los dibujos de Luca' }
   ];
-  var FIELDS = ['date', 'time', 'ceremony', 'party', 'partyTime', 'deadline', 'iban', 'email', 'dress', 'parking', 'story', 'notes'];
+  var FIELDS = ['date', 'time', 'ceremony', 'party', 'partyTime', 'deadline', 'iban', 'email', 'dress', 'parking', 'story', 'gift', 'notes'];
 
   var state = { palette: 'pinar', type: 'clasica', style: 'foto', plan: 'tenemos', fields: {}, program: [], rsvp: { split: true, bus: false, busText: '', song: true }, done: null };
   var rsvpTests = [], rsvpCounts = null;

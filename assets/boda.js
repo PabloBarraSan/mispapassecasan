@@ -8,7 +8,7 @@
   var B = window.Boda, el = B.el;
   var PREVIEW = window.BODA_MODE === 'preview';
   var ROLES = ['portada', 'galeria', 'mapa', 'dibujo'];
-  var FIELDS = ['date', 'time', 'ceremony', 'party', 'partyTime', 'deadline', 'iban', 'dress', 'parking', 'story'];
+  var FIELDS = ['date', 'time', 'ceremony', 'party', 'partyTime', 'deadline', 'iban', 'dress', 'parking', 'story', 'gift'];
   var STYLE_LABEL = { foto: 'Foto', papel: 'Papel', luca: 'Luca' };
   var ATTEND_SPLIT = [['todo', '¡A todo!'], ['ceremonia', 'Solo ceremonia'], ['banquete', 'Solo banquete'], ['no', 'No podré ir']];
   var ATTEND_SIMPLE = [['todo', '¡Sí, allí estaré!'], ['no', 'No podré ir']];
@@ -90,7 +90,7 @@
     '<p class="lead" id="rsvp-lead"></p><p class="testnote" id="testnote" hidden>Vista previa: lo que enviéis aquí se guarda solo como prueba y lo veréis en la propuesta.</p></div>' +
     '<div id="rsvp-box"></div></div></section>' +
     '<section id="regalos"><div class="inner narrow reveal"><p class="eyebrow">Regalos</p><h2>Lo mejor es que vengáis</h2>' +
-    '<p class="lead">Lo más importante es que estéis con nosotros. Si además queréis hacernos un detalle, podéis contribuir a nuestra próxima aventura en familia.</p><div id="iban"></div></div></section>' +
+    '<p class="lead" id="gift-text">Lo más importante es que estéis con nosotros. Si además queréis hacernos un detalle, podéis contribuir a nuestra próxima aventura en familia.</p><div id="iban"></div></div></section>' +
     '<section class="alt" id="fotos"><div class="inner"><p class="eyebrow">Momentos</p><h2>Nosotros tres</h2><div class="gallery reveal" id="gallery"></div></div></section>' +
     '<section id="comparte" hidden><div class="inner narrow"><p class="eyebrow">Comparte</p><h2>Sube tus fotos de hoy</h2>' +
     '<p class="lead">Fran y Bea las revisan y salen aquí para que todos las veáis.</p><div id="up"></div><div class="guest-grid" id="guest-grid"></div></div></section>' +
@@ -183,6 +183,7 @@
     if (f('dress')) items.push(['Dress code', f('dress')]);
     items.forEach(function (i) { var d = el('div', 'info'); d.append(el('h3', null, i[0]), el('p', null, i[1])); infos.append(d); });
 
+    if (f('gift')) $('gift-text').textContent = f('gift');
     var ib = $('iban'); ib.textContent = '';
     $('regalos').hidden = !f('iban');
     if (f('iban')) {

@@ -11,7 +11,7 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/rsvp_v2.php';
 
 const BODA_PUBLIC_ROLES = ['portada', 'galeria', 'mapa', 'dibujo'];
-const BODA_PUBLIC_FIELDS = ['date', 'time', 'ceremony', 'party', 'partyTime', 'deadline', 'iban', 'dress', 'parking', 'story'];
+const BODA_PUBLIC_FIELDS = ['date', 'time', 'ceremony', 'party', 'partyTime', 'deadline', 'iban', 'dress', 'parking', 'story', 'gift'];
 const BODA_CODE_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 
 function boda_json_file(string $path)
