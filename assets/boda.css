@@ -136,28 +136,39 @@ body[data-style="luca"] .story-pic { border-radius: 28px; transform: rotate(-2de
 .info h3 { font-family: var(--p-display); font-weight: 400; font-size: 30px; color: var(--p-moss); margin: 0 0 8px; }
 .info p { margin: 0; color: var(--p-inkSoft); }
 
-/* ---------- Confirmar: formulario por pasos ---------- */
+/* ---------- Confirmar: formulario de una sola vista ---------- */
 .rsvp-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: clamp(32px, 6vw, 72px); align-items: start; }
 @media (max-width: 860px) { .rsvp-wrap { grid-template-columns: minmax(0, 1fr); } }
 .wiz { background: var(--card); border: 1px solid var(--line); padding: clamp(20px, 4vw, 36px); box-shadow: 0 24px 50px -40px rgba(0,0,0,.45); }
 body[data-style="luca"] .wiz { border-radius: 24px; }
-.wiz-steps { display: flex; gap: 6px; margin: 0 0 22px; }
-.wiz-steps i { flex: 1; height: 4px; background: var(--line); transition: background .3s; }
-.wiz-steps i.on { background: var(--p-coral); }
 .wiz-title { font-family: var(--p-display); font-weight: 400; font-size: clamp(28px, 4vw, 36px); line-height: 1.1; color: var(--p-moss); margin: 0 0 6px; }
 .wiz-hint { color: var(--p-inkSoft); margin: 0 0 20px; font-size: 15px; }
-.wiz-body { display: grid; gap: 14px; }
-.wiz-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 26px; }
-.wiz-nav .btn:last-child { margin-left: auto; }
-.person { border: 1px solid var(--line); background: var(--p-paper); padding: 16px; display: grid; gap: 12px; }
-body[data-style="luca"] .person { border-radius: 16px; }
+.wiz-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 26px; }
+.wiz-actions .btn:last-child { margin-left: auto; }
+.wiz [hidden] { display: none !important; }
+/* Formulario único: bloques separados por aire, sin tarjetas anidadas */
+.rsvp-form { --g: 26px; display: grid; gap: var(--g); overflow-anchor: none; }
+.rsvp-form .wiz-hint { margin: 0; }
+.fs { display: grid; gap: 16px; min-width: 0; }
+.fs > .stepper-field, .fs > .f { margin-top: 0 !important; }
+/* Bloque «si venís»: se despliega con altura y opacidad, sin tocar el scroll */
+.more { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; margin-top: calc(-1 * var(--g)); transition: grid-template-rows .4s ease, opacity .3s ease, margin-top .4s ease, visibility 0s .4s; }
+.more.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; margin-top: 0; transition: grid-template-rows .4s ease, opacity .4s ease .05s, margin-top .4s ease, visibility 0s; }
+.more-in { min-height: 0; overflow: hidden; margin: -4px; padding: 4px; }
+.more-in > .fs { gap: 24px; }
+.bus { gap: 16px; }
+.live-sum { margin: 0; text-align: center; font-size: 16px; color: var(--p-moss); font-weight: 500; min-height: 1.4em; }
+.rsvp-form .send { width: 100%; min-height: 54px; justify-content: center; margin-top: -14px; }
+.rsvp-form .send:disabled { opacity: .6; cursor: default; }
+.rsvp-form .btn.link { justify-self: center; min-height: 48px; margin-top: -10px; }
+.rsvp-form .form-msg { margin: 0; }
 .person-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .person-name { font-family: var(--p-display); font-size: 24px; color: var(--p-moss); line-height: 1.1; }
 .person-head button { background: none; border: 0; color: var(--p-inkSoft); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 14px; padding: 4px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .chips label { position: relative; }
 .chips input { position: absolute; opacity: 0; pointer-events: none; }
-.chips span { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1.5px solid color-mix(in srgb, var(--p-ink) 25%, transparent); background: #fff; cursor: pointer; font-size: 15px; transition: background .2s, border-color .2s, color .2s; user-select: none; }
+.chips span { display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; min-height: 52px; padding: 8px 12px; line-height: 1.2; border: 1.5px solid color-mix(in srgb, var(--p-ink) 25%, transparent); background: #fff; cursor: pointer; font-size: 15px; transition: background .2s, border-color .2s, color .2s; user-select: none; }
 body[data-style="luca"] .chips span, body[data-style="papel"] .chips span { border-radius: 999px; }
 .chips input:checked + span { background: var(--p-moss); border-color: var(--p-moss); color: #fff; }
 .chips input[value="no"]:checked + span { background: var(--p-inkSoft); border-color: var(--p-inkSoft); }
@@ -187,9 +198,6 @@ body[data-style="luca"] .f input, body[data-style="luca"] .f textarea { border-r
 body[data-style="luca"] .step-btn, body[data-style="papel"] .step-btn { border-radius: 50%; }
 .quick { display: flex; flex-wrap: wrap; gap: 10px; }
 .quick .btn { min-height: 48px; }
-.summary { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.summary li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.summary li span:last-child { color: var(--p-inkSoft); text-align: right; }
 .done { text-align: center; padding: clamp(10px, 3vw, 24px) 0; }
 .done .big { font-family: var(--p-display); font-size: clamp(38px, 6vw, 56px); color: var(--p-moss); line-height: 1.05; margin: 0 0 10px; }
 .done .cal { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 22px 0 8px; }
@@ -249,26 +257,23 @@ footer.foot p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } .js .reveal.pending { opacity: 1; transform: none; } }
 
 /* ---------- Formulario en móvil: sin «tarjeta dentro de tarjeta» ----------
-   El contenedor exterior pierde borde, fondo y margen lateral; las tarjetas de persona ocupan todo el ancho. */
+   El contenedor exterior pierde borde, fondo y relleno; los campos ocupan todo el ancho. */
 @media (max-width: 480px) {
   .wiz { border: 0; background: transparent; box-shadow: none; padding: 0; border-radius: 0; }
   .wiz-title { font-size: 32px; }
   .wiz-hint { font-size: 16px; }
-  .person { padding: 16px 14px; border-radius: 0; }
-  body[data-style="luca"] .person { border-radius: 16px; }
+  .rsvp-form { --g: 24px; }
   .person-head button { min-height: 44px; padding: 10px 6px; font-size: 15px; }
-  .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .chips span { width: 100%; min-height: 52px; justify-content: center; text-align: center; line-height: 1.2; padding: 8px 10px; font-size: 16px; }
+  .chips span { padding: 8px 10px; font-size: 16px; }
   .f > label, .f > .lbl { font-size: 16px; }
   .f input[type=text], .f textarea { font-size: 16px; min-height: 52px; }
   .f textarea { min-height: 130px; }
   .check { min-height: 48px; }
   .quick .btn { flex: 1 1 100%; }
-  .summary li { flex-direction: column; gap: 2px; }
-  .summary li span:last-child { text-align: left; }
-  .wiz-nav { flex-direction: column-reverse; align-items: stretch; gap: 8px; margin-top: 22px; }
-  .wiz-nav .btn, .wiz-nav .btn:last-child { width: 100%; margin-left: 0; min-height: 54px; font-size: 14px; }
-  .wiz-nav .btn.link { min-height: 48px; font-size: 16px; }
+  .wiz-actions { flex-direction: column; align-items: stretch; gap: 8px; margin-top: 22px; }
+  .wiz-actions .btn, .wiz-actions .btn:last-child { width: 100%; margin-left: 0; min-height: 54px; font-size: 14px; }
+  .wiz-actions .btn.link { min-height: 48px; font-size: 16px; }
+  .rsvp-form .send { font-size: 14px; }
   .done .cal .btn { flex: 1 1 100%; }
 }
 

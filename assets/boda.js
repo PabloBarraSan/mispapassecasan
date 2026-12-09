@@ -10,8 +10,8 @@
   var ROLES = ['portada', 'galeria', 'mapa', 'dibujo'];
   var FIELDS = ['date', 'time', 'ceremony', 'party', 'partyTime', 'deadline', 'iban', 'dress', 'parking', 'story', 'gift'];
   var STYLE_LABEL = { foto: 'Foto', papel: 'Papel', luca: 'Luca', tinta: 'Tinta' };
-  var ATTEND_SPLIT = [['todo', '¡A todo!'], ['ceremonia', 'Solo ceremonia'], ['banquete', 'Solo banquete'], ['no', 'No podré ir']];
-  var ATTEND_SIMPLE = [['todo', '¡Sí, allí estaré!'], ['no', 'No podré ir']];
+  var ATTEND_SPLIT = [['todo', '¡A todo!'], ['ceremonia', 'Solo ceremonia'], ['banquete', 'Solo banquete'], ['no', 'No podremos ir']];
+  var ATTEND_SIMPLE = [['todo', '¡Sí, allí estaremos!'], ['no', 'No podremos ir']];
   var MAX_COMPANIONS = 20;   // sin invitación personal casi no hay límite (el servidor tiene el mismo tope)
   var MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -522,9 +522,11 @@
     return box;
   }
 
-  /* ---------- Formulario por pasos ----------
+  /* ---------- Formulario de confirmación (una sola vista) ----------
      Modelo: la persona invitada («titular») confirma por todo su grupo. Solo escribe su nombre; los acompañantes,
-     los menús infantiles y el autobús (ida / vuelta) son números con botones − / +. */
+     los menús infantiles y el autobús (ida / vuelta) son números con botones − / +.
+     El DOM se construye UNA vez; cada interacción actualiza solo lo que cambia (valores, límites, resumen, bloque
+     «si venís»), sin repintar y sin tocar el scroll, para que en móvil nada se mueva. */
   var W = null;
   function splitName(full) { var p = String(full || '').trim().split(/\s+/); return { nombre: p.shift() || '', apellido: p.join(' ') }; }
   function maxCompanions() { return invite ? Math.max(0, invite.max - 1) : MAX_COMPANIONS; }
@@ -537,21 +539,22 @@
     // Con invitación personal, si trae varios nombres se propone ese número de acompañantes
     var acomp = r ? (+r.acompanantes || 0) : (invite ? Math.max(0, invite.names.length - 1) : 0);
     W = {
-      step: 0, titular: t, asistencia: r ? r.asistencia : '', acomp: Math.min(acomp, maxCompanions()),
+      titular: t, asistencia: r ? r.asistencia : '', acomp: Math.min(acomp, maxCompanions()),
       infantil: r ? (+r.infantil || 0) : 0, dieta: r ? r.dieta || '' : '', busIda: r ? (+r.bus_ida || 0) : 0, busVuelta: r ? (+r.bus_vuelta || 0) : 0,
-      cancion: (r && r.cancion) || '', comentarios: (r && r.comentarios) || '', errors: {}, sending: false
+      cancion: (r && r.cancion) || '', comentarios: (r && r.comentarios) || '', sending: false
     };
   }
   function coming() { return !!W.asistencia && W.asistencia !== 'no'; }
   function total() { return 1 + W.acomp; }
   function clampParty() { W.infantil = Math.min(W.infantil, total()); W.busIda = Math.min(W.busIda, total()); W.busVuelta = Math.min(W.busVuelta, total()); }
-  function steps() {
-    var s = ['quien', 'asist'];
-    if (coming()) { s.push('comida'); if (site.rsvp.bus) s.push('bus'); }
-    s.push('extra', 'revisar');
-    return s;
-  }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  // Error en línea bajo un campo (o limpiarlo con msg vacío), sin tocar el resto del formulario
+  function fieldErr(node, msg) {
+    var old = node.querySelector('.err'); if (old) old.remove();
+    node.classList.toggle('bad', !!msg);
+    var i = node.querySelector('input, textarea'); if (i) { if (msg) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); }
+    if (msg) { var e = el('span', 'err', msg); e.setAttribute('role', 'alert'); node.append(e); }
+  }
   function chips(name, options, value, onChange, label) {
     var box = el('div', 'chips'); box.setAttribute('role', 'radiogroup');
     if (label) box.setAttribute('aria-label', label);
@@ -570,26 +573,27 @@
     i.value = value || ''; if (opts.placeholder) i.placeholder = opts.placeholder; if (opts.auto) i.autocomplete = opts.auto; i.maxLength = opts.max || 120;
     i.addEventListener('input', function () { onInput(i.value); });
     w.append(lab, i);
-    if (opts.err) { w.classList.add('bad'); w.append(el('span', 'err', opts.err)); }
     return w;
   }
   // Contador con botones − / +: spinbutton accesible (flechas, Inicio/Fin) y objetivos táctiles grandes.
-  // Se actualiza en su sitio (sin repintar el formulario) para no perder el foco al pulsar.
+  // Se actualiza en su sitio: set(valor), setMax(máximo) y setHint(texto).
   var stepperSeq = 0;
-  function stepper(label, value, min, max, onChange, hint) {
+  function stepper(label, value, min, max, onChange) {
     var id = 'st' + (++stepperSeq), w = el('div', 'stepper-field');
     var lab = el('span', 'lbl', label); lab.id = id; w.append(lab);
-    if (hint) w.append(el('span', 'hint', hint));
+    var hintEl = el('span', 'hint', ' '); w.append(hintEl);
     var row = el('div', 'stepper'), minus = el('button', 'step-btn', '−'), plus = el('button', 'step-btn', '+'), val = el('div', 'step-val');
     minus.type = plus.type = 'button';
     minus.setAttribute('aria-label', 'Uno menos: ' + label); plus.setAttribute('aria-label', 'Uno más: ' + label);
     val.setAttribute('role', 'spinbutton'); val.tabIndex = 0; val.setAttribute('aria-labelledby', id);
-    val.setAttribute('aria-valuemin', min); val.setAttribute('aria-valuemax', max);
+    val.setAttribute('aria-valuemin', min);
     var cur = value;
-    function set(v, silent) {
-      cur = Math.max(min, Math.min(max, v));
-      val.textContent = cur; val.setAttribute('aria-valuenow', cur);
+    function paint() {
+      val.textContent = cur; val.setAttribute('aria-valuenow', cur); val.setAttribute('aria-valuemax', max);
       minus.disabled = cur <= min; plus.disabled = cur >= max;
+    }
+    function set(v, silent) {
+      cur = Math.max(min, Math.min(max, v)); paint();
       if (!silent) onChange(cur);
     }
     minus.addEventListener('click', function () { set(cur - 1); });
@@ -600,157 +604,135 @@
       e.preventDefault(); set(d);
     });
     row.append(minus, val, plus); w.append(row);
-    set(value, true);
-    return { node: w, set: set };
+    paint();
+    return {
+      node: w, set: set,
+      setMax: function (m) { max = m; cur = Math.min(cur, max); paint(); },
+      setHint: function (t) { hintEl.textContent = t || ' '; }
+    };
   }
 
-  function stepQuien(body) {
-    var t = W.titular, card = el('div', 'person'), head = el('div', 'person-head');
-    var showInputs = !t.fixed || t.editName;
-    if (!showInputs) {   // con invitación personal se muestra el nombre (el título del paso ya dice «Tus datos»)
-      head.append(el('span', 'person-name', (t.nombre + ' ' + t.apellido).trim()));
-      var en = el('button', null, 'Corregir nombre'); en.type = 'button';
-      en.addEventListener('click', function () { t.editName = true; renderWizard(); });
-      head.append(en);
-      card.append(head);
-    }
-    if (showInputs) {
-      var two = el('div', 'two');
-      two.append(textField('Nombre', t.nombre, function (v) { t.nombre = v; }, { auto: 'given-name', max: 60, err: W.errors.n }),
-        textField(invite ? 'Apellidos (opcional)' : 'Apellidos', t.apellido, function (v) { t.apellido = v; }, { auto: 'family-name', max: 80, err: W.errors.a }));
-      card.append(two);
-    }
-    body.append(card);
-  }
-  function stepAsist(body) {
-    var opts = site.rsvp.split ? ATTEND_SPLIT : ATTEND_SIMPLE;
-    var card = el('div', 'person');
-    card.append(chips('asistencia', opts, W.asistencia, function (v) {
-      W.asistencia = v; delete W.errors.s; clampParty(); renderWizard();
-      var chk = $('rsvp-box').querySelector('.chips input:checked'); if (chk) chk.focus({ preventScroll: true });
-    }, '¿Vendréis?'));
-    if (W.errors.s) card.append(el('span', 'err', W.errors.s));
-    body.append(card);
-    if (coming() && maxCompanions() > 0) {
-      var c2 = el('div', 'person');
-      c2.append(stepper('Acompañantes (sin contarte a ti)', W.acomp, 0, maxCompanions(), function (v) { W.acomp = v; clampParty(); }).node);
-      body.append(c2);
-    }
-  }
-  function stepComida(body) {
-    var card = el('div', 'person');
-    card.append(stepper('¿Cuántos menús infantiles?', W.infantil, 0, total(), function (v) { W.infantil = v; }, total() === 1 ? 'Solo vienes tú' : 'De ' + total() + ' personas').node);
-    card.append(textField('Alergias, intolerancias o dietas (opcional)', W.dieta, function (v) { W.dieta = v; }, { placeholder: 'Por ejemplo: 1 celíaco, 1 vegetariano', max: 300 }));
-    body.append(card);
-  }
-  // Autobús: cuántos van a la ida y cuántos a la vuelta (así uno puede ir y no volver)
-  function stepBus(body) {
-    var t = total();
-    if (site.rsvp.busText) body.append(el('p', 'wiz-hint', site.rsvp.busText));
-    var card = el('div', 'person');
-    var hint = t === 1 ? 'Solo vienes tú' : 'De ' + t + ' personas';
-    var ida = stepper('¿Cuántos a la IDA?', W.busIda, 0, t, function (v) { W.busIda = v; }, hint);
-    var vuelta = stepper('¿Cuántos a la VUELTA?', W.busVuelta, 0, t, function (v) { W.busVuelta = v; }, hint);
-    var quick = el('div', 'quick');
-    var all = el('button', 'btn ghost', t === 1 ? 'Ida y vuelta' : 'Todos ida y vuelta'), none = el('button', 'btn ghost', t === 1 ? 'No lo usaré' : 'Nadie lo usará');
-    all.type = none.type = 'button';
-    all.addEventListener('click', function () { W.busIda = W.busVuelta = t; ida.set(t, true); vuelta.set(t, true); });
-    none.addEventListener('click', function () { W.busIda = W.busVuelta = 0; ida.set(0, true); vuelta.set(0, true); });
-    quick.append(all, none);
-    card.append(ida.node, vuelta.node);
-    body.append(card, quick);
-  }
-  function stepExtra(body) {
-    if (site.rsvp.song && coming()) body.append(textField('¿Qué canción no puede faltar en la fiesta?', W.cancion, function (v) { W.cancion = v; }, { placeholder: 'Canción y artista', max: 160 }));
-    body.append(textField(coming() ? 'Un mensaje para Fran y Bea (opcional)' : 'Os echaremos de menos. ¿Queréis dejarles un mensaje? (opcional)', W.comentarios, function (v) { W.comentarios = v; }, { area: true, max: 1500 }));
-  }
   function attendLabel(v) { var l = {}; (site.rsvp.split ? ATTEND_SPLIT : ATTEND_SIMPLE).forEach(function (o) { l[o[0]] = o[1]; }); return l[v] || ''; }
   function whoLine(t, acomp) { return (t.nombre + ' ' + t.apellido).trim() + (acomp > 0 ? ' + ' + plural(acomp, 'acompañante', 'acompañantes') : ''); }
   function busLine(ida, vuelta) { return ida || vuelta ? ida + ' ida, ' + vuelta + ' vuelta' : 'Nadie'; }
-  function stepRevisar(body) {
-    var ul = el('ul', 'summary');
-    function row(a, b) { var li = el('li'); li.append(el('span', null, a), el('span', null, b)); ul.append(li); }
-    row(whoLine(W.titular, coming() ? W.acomp : 0), attendLabel(W.asistencia));
-    if (coming()) {
-      if (W.infantil) row('Menús infantiles', String(W.infantil));
-      if (W.dieta.trim()) row('Alergias o dietas', W.dieta.trim());
-      if (site.rsvp.bus) row('Autobús', busLine(W.busIda, W.busVuelta));
-      if (W.cancion) row('Canción', W.cancion);
-    }
-    body.append(ul);
+  // Resumen vivo sobre el botón de enviar
+  function summaryText() {
+    if (!W.asistencia) return '';
+    if (!coming()) return 'No podremos ir';
+    var p = [plural(total(), 'persona', 'personas')];
+    if (W.infantil) p.push(plural(W.infantil, 'menú infantil', 'menús infantiles'));
+    if (site.rsvp.bus && (W.busIda || W.busVuelta)) p.push('bus ' + W.busIda + ' ida / ' + W.busVuelta + ' vuelta');
+    return p.join(' · ');
   }
-  var STEP_TITLES = {
-    quien: function () { return 'Tus datos'; },
-    asist: function () { return '¿Vendréis?'; },
-    comida: function () { return 'La comida'; },
-    bus: function () { return 'Autobús'; },
-    extra: function () { return 'Para terminar'; },
-    revisar: function () { return '¿Está todo bien?'; }
-  };
-  var STEP_HINTS = {
-    quien: function () { return invite ? 'Vuestra invitación es para ' + invite.max + (invite.max === 1 ? ' persona' : ' personas') + '.' : 'Tú confirmas por todos los que vengáis juntos.'; },
-    asist: function () { return 'Contesta por todo el grupo.'; },
-    comida: function () { return 'Así se lo contamos al catering.'; },
-    bus: function () { return 'Dinos cuántos lo usaréis para ir y cuántos para volver.'; },
-    extra: function () { return ''; },
-    revisar: function () { return 'Revisadlo y enviadlo. Podréis cambiarlo más adelante.'; }
-  };
-  function validate(step) {
-    W.errors = {};
-    if (step === 'quien') {
-      if (!W.titular.nombre.trim()) W.errors.n = 'Falta el nombre';
-      if (!invite && !W.titular.apellido.trim()) W.errors.a = 'Faltan los apellidos';
+
+  // Construye el formulario completo una sola vez y devuelve el nodo
+  function buildForm() {
+    var t = W.titular, ui = {};
+    var form = el('form', 'wiz rsvp-form'); form.id = 'wiz'; form.noValidate = true;
+    form.setAttribute('aria-label', 'Confirmación de asistencia');
+    if (invite) form.append(el('p', 'wiz-hint', 'Vuestra invitación es para ' + invite.max + (invite.max === 1 ? ' persona.' : ' personas.')));
+
+    // 1. Quién confirma
+    var who = el('div', 'fs');
+    var fixed = el('div', 'person-head');
+    fixed.append(el('span', 'person-name', (t.nombre + ' ' + t.apellido).trim()));
+    var en = el('button', null, 'Corregir nombre'); en.type = 'button'; fixed.append(en);
+    var two = el('div', 'two');
+    ui.nombre = textField('Nombre', t.nombre, function (v) { t.nombre = v; fieldErr(ui.nombre, ''); }, { auto: 'given-name', max: 60 });
+    ui.apellido = textField(invite ? 'Apellidos (opcional)' : 'Apellidos', t.apellido, function (v) { t.apellido = v; fieldErr(ui.apellido, ''); }, { auto: 'family-name', max: 80 });
+    two.append(ui.nombre, ui.apellido);
+    function showName() { var fx = t.fixed && !t.editName; fixed.hidden = !fx; two.hidden = fx; }
+    en.addEventListener('click', function () { t.editName = true; showName(); ui.nombre.querySelector('input').focus({ preventScroll: true }); });
+    showName();
+    who.append(fixed, two); form.append(who);
+
+    // 2. ¿Vendréis?
+    var asist = el('div', 'f fs'); asist.append(el('span', 'lbl', '¿Vendréis?'));
+    var radios = chips('asistencia', site.rsvp.split ? ATTEND_SPLIT : ATTEND_SIMPLE, W.asistencia, function (v) { W.asistencia = v; fieldErr(asist, ''); refresh(); }, '¿Vendréis?');
+    asist.append(radios); form.append(asist);
+
+    // 3. Bloque «si venís» (se despliega sin mover nada de lo que hay encima)
+    var more = el('div', 'more'), inner = el('div', 'more-in'), body = el('div', 'fs');
+    inner.append(body); more.append(inner);
+    ui.acomp = stepper('Acompañantes (sin contarte a ti)', W.acomp, 0, maxCompanions(), function (v) { W.acomp = v; refresh(); });
+    if (maxCompanions() > 0) body.append(ui.acomp.node);
+    ui.infantil = stepper('¿Cuántos menús infantiles?', W.infantil, 0, total(), function (v) { W.infantil = v; refresh(); });
+    body.append(ui.infantil.node);
+    ui.dieta = textField('Alergias, intolerancias o dietas (opcional)', W.dieta, function (v) { W.dieta = v; }, { placeholder: 'Por ejemplo: 1 celíaco, 1 vegetariano', max: 300 });
+    body.append(ui.dieta);
+    if (site.rsvp.bus) {
+      var bus = el('div', 'fs bus');
+      if (site.rsvp.busText) bus.append(el('p', 'wiz-hint', site.rsvp.busText));
+      ui.ida = stepper('¿Cuántos a la IDA?', W.busIda, 0, total(), function (v) { W.busIda = v; refresh(); });
+      ui.vuelta = stepper('¿Cuántos a la VUELTA?', W.busVuelta, 0, total(), function (v) { W.busVuelta = v; refresh(); });
+      var quick = el('div', 'quick'); ui.all = el('button', 'btn ghost'); ui.none = el('button', 'btn ghost');
+      ui.all.type = ui.none.type = 'button';
+      ui.all.addEventListener('click', function () { W.busIda = W.busVuelta = total(); refresh(); });
+      ui.none.addEventListener('click', function () { W.busIda = W.busVuelta = 0; refresh(); });
+      quick.append(ui.all, ui.none); bus.append(ui.ida.node, ui.vuelta.node, quick); body.append(bus);
     }
-    if (step === 'asist' && !W.asistencia) W.errors.s = 'Elige una opción';
-    return !Object.keys(W.errors).length;
+    if (site.rsvp.song) body.append(textField('¿Qué canción no puede faltar en la fiesta?', W.cancion, function (v) { W.cancion = v; }, { placeholder: 'Canción y artista', max: 160 }));
+    form.append(more);
+
+    // 4. Mensaje
+    form.append(textField('Un mensaje para Fran y Bea (opcional)', W.comentarios, function (v) { W.comentarios = v; }, { area: true, max: 1500 }));
+    form.lastChild.classList.add('fs');
+
+    // 5. Resumen vivo + enviar
+    ui.msg = el('div', 'form-msg'); ui.msg.hidden = true; ui.msg.setAttribute('role', 'alert');
+    ui.sum = el('p', 'live-sum'); ui.sum.setAttribute('aria-live', 'polite');
+    ui.send = el('button', 'btn send', 'Enviar confirmación'); ui.send.type = 'submit';
+    form.append(ui.msg, ui.sum, ui.send);
+    if (response) {
+      var cancel = el('button', 'btn link', 'Cancelar'); cancel.type = 'button';
+      cancel.addEventListener('click', function () { renderAnswered(); });
+      form.append(cancel);
+    }
+    var hp = el('div', 'hp'); hp.setAttribute('aria-hidden', 'true');
+    var hpi = el('input'); hpi.type = 'text'; hpi.id = 'website'; hpi.tabIndex = -1; hpi.autocomplete = 'off'; hp.append(hpi);
+    form.append(hp);
+
+    // Actualiza solo lo que cambia
+    function refresh() {
+      var on = coming(), tt = total();
+      clampParty();
+      more.classList.toggle('open', on);
+      inner.inert = !on; if (!on) inner.setAttribute('aria-hidden', 'true'); else inner.removeAttribute('aria-hidden');
+      var hint = tt === 1 ? 'Solo vienes tú' : 'De ' + tt + ' personas';
+      ui.acomp.set(W.acomp, true); ui.acomp.setHint(tt === 1 ? 'Solo vienes tú' : 'En total sois ' + tt);
+      ui.infantil.setMax(tt); ui.infantil.set(W.infantil, true); ui.infantil.setHint(hint);
+      if (ui.ida) {
+        ui.ida.setMax(tt); ui.ida.set(W.busIda, true); ui.ida.setHint(hint);
+        ui.vuelta.setMax(tt); ui.vuelta.set(W.busVuelta, true); ui.vuelta.setHint(hint);
+        ui.all.textContent = tt === 1 ? 'Ida y vuelta' : 'Todos ida y vuelta'; ui.none.textContent = tt === 1 ? 'No lo usaré' : 'Nadie lo usará';
+      }
+      ui.sum.textContent = summaryText() || ' ';
+    }
+    refresh();
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (W.sending) return;
+      var bad = [];
+      fieldErr(ui.nombre, ''); fieldErr(ui.apellido, ''); fieldErr(asist, '');
+      if (!t.nombre.trim()) { fieldErr(ui.nombre, 'Falta el nombre'); bad.push(ui.nombre); }
+      if (!invite && !t.apellido.trim()) { fieldErr(ui.apellido, 'Faltan los apellidos'); bad.push(ui.apellido); }
+      if (!W.asistencia) { fieldErr(asist, 'Elige una opción'); bad.push(asist); }
+      if (bad.length) {
+        t.editName = t.editName || !t.nombre.trim() || (!invite && !t.apellido.trim()); showName();
+        bad[0].scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' });
+        return;
+      }
+      submit(ui);
+    });
+    return form;
   }
 
   function renderWizard() {
     var box = $('rsvp-box'); box.textContent = '';
-    clampParty();
-    var s = steps(); if (W.step >= s.length) W.step = s.length - 1;
-    var step = s[W.step];
-    var wiz = el('div', 'wiz'); wiz.id = 'wiz';
-    var bar = el('div', 'wiz-steps'); s.forEach(function (_, i) { bar.append(el('i', i <= W.step ? 'on' : '')); }); bar.setAttribute('aria-hidden', 'true');
-    wiz.append(bar, el('h3', 'wiz-title', STEP_TITLES[step]()));
-    var hint = STEP_HINTS[step](); if (hint) wiz.append(el('p', 'wiz-hint', hint));
-    var body = el('div', 'wiz-body');
-    ({ quien: stepQuien, asist: stepAsist, comida: stepComida, bus: stepBus, extra: stepExtra, revisar: stepRevisar })[step](body);
-    wiz.append(body);
-    if (W.serverError) wiz.append(el('div', 'form-msg', W.serverError));
-    var nav = el('div', 'wiz-nav');
-    if (W.step > 0) {
-      var back = el('button', 'btn link', '← Atrás'); back.type = 'button';
-      back.addEventListener('click', function () { W.step--; W.errors = {}; W.serverError = ''; renderWizard(); focusWizard(); });
-      nav.append(back);
-    } else if (response) {
-      var cancel = el('button', 'btn link', 'Cancelar'); cancel.type = 'button';
-      cancel.addEventListener('click', function () { renderAnswered(); });
-      nav.append(cancel);
-    }
-    var last = step === 'revisar';
-    var next = el('button', 'btn', last ? (W.sending ? 'Enviando…' : 'Enviar confirmación') : 'Siguiente');
-    next.type = 'button'; next.disabled = W.sending;
-    next.addEventListener('click', function () {
-      if (!validate(step)) { renderWizard(); var e = $('rsvp-box').querySelector('.err'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-      if (last) return submit();
-      W.step++; W.serverError = ''; renderWizard(); focusWizard();
-    });
-    nav.append(next);
-    wiz.append(nav);
-    var hp = el('div', 'hp'); hp.setAttribute('aria-hidden', 'true');
-    var hpi = el('input'); hpi.type = 'text'; hpi.id = 'website'; hpi.tabIndex = -1; hpi.autocomplete = 'off'; hp.append(hpi);
-    wiz.append(hp);
-    box.append(wiz);
+    box.append(buildForm());
   }
-  // Al cambiar de paso se vuelve al inicio del formulario (justo bajo la barra superior) y el foco va al título
-  function focusWizard() {
-    var w = $('wiz'); if (!w) return;
-    var r = w.getBoundingClientRect();
-    if (r.top < 56 || r.top > 120) w.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    var t = w.querySelector('.wiz-title'); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
-  }
-  function submit() {
+  function submit(ui) {
     var c = coming(), bus = site.rsvp.bus && c;
     clampParty();
     var payload = {
@@ -767,20 +749,23 @@
       comentarios: W.comentarios.trim(),
       website: ($('website') || {}).value || ''
     };
-    W.sending = true; W.serverError = ''; renderWizard();
+    W.sending = true; ui.msg.hidden = true; ui.send.disabled = true; ui.send.textContent = 'Enviando…';
     src.submit(payload).then(function (d) {
       if (!invite && d && d.edit) setToken(d.edit);
       response = { titular: payload.titular, asistencia: payload.asistencia, acompanantes: payload.acompanantes, infantil: payload.infantil, dieta: payload.dieta,
         bus_ida: payload.bus_ida, bus_vuelta: payload.bus_vuelta, cancion: payload.cancion, comentarios: payload.comentarios, updatedAt: new Date().toISOString() };
       renderDone();
     }).catch(function (e) {
-      W.sending = false;
-      W.serverError = e.fields ? 'Revisa los datos: ' + Object.keys(e.fields).map(function (k) { return e.fields[k]; }).join(' · ') : (e.message || 'No se pudo enviar. Inténtalo de nuevo.');
-      renderWizard();
+      W.sending = false; ui.send.disabled = false; ui.send.textContent = 'Enviar confirmación';
+      ui.msg.textContent = e.fields ? 'Revisa los datos: ' + Object.keys(e.fields).map(function (k) { return e.fields[k]; }).join(' · ') : (e.message || 'No se pudo enviar. Inténtalo de nuevo.');
+      ui.msg.hidden = false;
     });
   }
   function renderDone() {
-    var box = $('rsvp-box'); box.textContent = '';
+    var box = $('rsvp-box'), h = box.offsetHeight;
+    // El mensaje de gracias ocupa el sitio del formulario: se mantiene la altura y se recoge despacio
+    box.style.transition = 'none'; box.style.minHeight = h + 'px';
+    box.textContent = '';
     var who = invite ? invite.label : response.titular.nombre;
     var yes = response.asistencia !== 'no';
     var wiz = el('div', 'wiz done');
@@ -788,14 +773,15 @@
       el('p', 'lead', yes ? (f('date') ? 'Nos vemos el ' + longDate(f('date')) + '. Guardadlo en el calendario:' : '¡Qué ganas de veros!') : 'Os echaremos de menos. ¡Brindaremos por vosotros!'));
     if (yes) { var cal = calButtons(); if (cal) wiz.append(cal); }
     var again = el('button', 'btn link', canEdit() ? 'Cambiar mi respuesta' : 'Enviar otra confirmación'); again.type = 'button';
-    again.addEventListener('click', function () { if (!canEdit()) response = null; initWizard(); renderWizard(); focusWizard(); });
+    again.addEventListener('click', function () { if (!canEdit()) response = null; box.style.minHeight = ''; initWizard(); renderWizard(); });
     wiz.append(again, otherPersonButton());
     box.append(wiz);
-    wiz.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (wiz.getBoundingClientRect().top < 56) wiz.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+    setTimeout(function () { box.style.transition = 'min-height .6s ease'; box.style.minHeight = '0px'; }, 900);
     renderHero(document.body.dataset.style);
   }
   function renderAnswered() {
-    var box = $('rsvp-box'); box.textContent = '';
+    var box = $('rsvp-box'); box.textContent = ''; box.style.minHeight = '';
     var wiz = el('div', 'wiz'), r = response, yes = r.asistencia !== 'no';
     var when = r.updatedAt ? new Date(r.updatedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) : '';
     wiz.append(el('h3', 'wiz-title', yes ? '¡Ya contamos con vosotros!' : 'Ya nos avisasteis'));
@@ -809,8 +795,8 @@
     wiz.append(a);
     if (yes) { var cal = calButtons(); if (cal) wiz.append(cal); }
     var edit = el('button', 'btn', 'Cambiar respuesta'); edit.type = 'button';
-    edit.addEventListener('click', function () { initWizard(); renderWizard(); focusWizard(); });
-    var actions = el('div', 'wiz-nav'); actions.append(edit, otherPersonButton());
+    edit.addEventListener('click', function () { initWizard(); renderWizard(); });
+    var actions = el('div', 'wiz-actions'); actions.append(edit, otherPersonButton());
     wiz.append(actions);
     box.append(wiz);
   }
@@ -818,7 +804,7 @@
   function otherPersonButton() {
     if (invite) return document.createTextNode('');
     var b = el('button', 'btn link', 'Confirmar por otra persona'); b.type = 'button';
-    b.addEventListener('click', function () { setToken(''); response = null; initWizard(); renderWizard(); renderHero(document.body.dataset.style); focusWizard(); });
+    b.addEventListener('click', function () { setToken(''); response = null; $('rsvp-box').style.minHeight = ''; initWizard(); renderWizard(); renderHero(document.body.dataset.style); });
     return b;
   }
   function renderRsvp() {
