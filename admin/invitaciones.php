@@ -105,7 +105,7 @@ admin_layout_start('Invitaciones', 'invitaciones');
       <div><label for="label">Nombre del grupo (así les saluda la web)</label>
         <input type="text" id="label" name="label" required maxlength="100" placeholder="Familia García" value="<?= h($edit['label'] ?? '') ?>"></div>
       <div><label for="max">Plazas</label>
-        <input type="number" id="max" name="max" min="1" max="8" value="<?= (int)($edit['max_guests'] ?? 2) ?>"></div>
+        <input type="number" id="max" name="max" min="1" max="21" value="<?= (int)($edit['max_guests'] ?? 2) ?>"></div>
     </div>
     <label for="names">Nombres (uno por línea; opcional, se pueden cambiar al confirmar)</label>
     <textarea id="names" name="names" placeholder="Juan García&#10;María López"><?= h(implode("\n", $edit['names_list'] ?? [])) ?></textarea>
@@ -144,7 +144,7 @@ admin_layout_start('Invitaciones', 'invitaciones');
           <span class="muted"><?= h(implode(', ', $r['names_list'])) ?></span>
           <?php if ($r['notes'] !== ''): ?><br><span class="muted">Nota: <?= h($r['notes']) ?></span><?php endif; ?></td>
         <td data-l="Estado">
-          <?php if ($r['rsvp']): $v = count(array_filter($r['rsvp']['guests'] ?? [], static fn($g) => ($g['asistencia'] ?? '') !== 'no')); ?>
+          <?php if ($r['rsvp']): $v = rsvp2_party($r['rsvp'])['vienen']; ?>
             <span class="badge <?= $v ? 'badge-yes' : 'badge-no' ?>"><?= $v ? $v . ' vienen' : 'No vienen' ?></span>
           <?php elseif ($r['opened_at']): ?><span class="badge badge-pending">Abierta, sin contestar</span>
           <?php else: ?><span class="badge badge-muted">Sin abrir</span><?php endif; ?>

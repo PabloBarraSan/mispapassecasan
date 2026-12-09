@@ -43,7 +43,7 @@ admin_layout_start('Confirmaciones', 'rsvps');
   <div class="stat"><b><?= (int)$c['ceremonia'] ?></b><span>A la ceremonia</span></div>
   <div class="stat"><b><?= (int)$c['banquete'] ?></b><span>Al banquete</span></div>
   <div class="stat"><b><?= (int)$c['infantil'] ?></b><span>Menú infantil</span></div>
-  <div class="stat"><b><?= (int)$c['dietas'] ?></b><span>Con alergias/dieta</span></div>
+  <div class="stat"><b><?= (int)$c['dietas'] ?></b><span>Respuestas con alergias/dieta</span></div>
   <?php if ($bus): ?>
   <div class="stat"><b><?= (int)$c['bus_ida'] ?> / <?= (int)$c['bus_vuelta'] ?></b><span>Autobús ida / vuelta</span></div>
   <?php endif; ?>
@@ -53,27 +53,29 @@ admin_layout_start('Confirmaciones', 'rsvps');
 
 <div class="card" style="margin-top:1rem">
   <div class="row-actions">
-    <a class="btn" href="rsvps_export.php">Descargar Excel (una fila por persona)</a>
+    <a class="btn" href="rsvps_export.php">Descargar Excel (una fila por respuesta)</a>
   </div>
 </div>
 
 <h2>Respuestas (<?= count($rows) ?>)</h2>
 <div class="card scroll">
   <table class="resp">
-    <thead><tr><th>Quién</th><th>Personas</th><?php if ($bus): ?><th>Autobús</th><?php endif; ?><th>Canción y mensaje</th><th>Fecha</th><th></th></tr></thead>
+    <thead><tr><th>Quién</th><th>Grupo</th><?php if ($bus): ?><th>Autobús</th><?php endif; ?><th>Canción y mensaje</th><th>Fecha</th><th></th></tr></thead>
     <tbody>
     <?php if (!$rows): ?><tr><td colspan="6" class="muted">Aún no ha contestado nadie.</td></tr><?php endif; ?>
     <?php foreach ($rows as $r): ?>
       <tr>
         <td data-l="Quién"><b><?= h($r['_label'] ?? trim(($r['guests'][0]['nombre'] ?? '') . ' ' . ($r['guests'][0]['apellido'] ?? ''))) ?></b>
           <?php if (!$r['_label']): ?><br><span class="badge badge-muted">Sin invitación</span><?php endif; ?></td>
-        <td data-l="Personas">
-          <?php foreach ($r['guests'] as $g): ?>
-            <div><span class="chip <?= $g['asistencia'] === 'no' ? 'chip-no' : '' ?>"><?= h(trim($g['nombre'] . ' ' . $g['apellido'])) ?></span>
-              <span class="muted"><?= h(RSVP2_LABELS[$g['asistencia']] ?? $g['asistencia']) ?><?= $g['infantil'] ? ' · infantil' : '' ?><?= $g['dieta'] !== '' ? ' · ' . h($g['dieta']) : '' ?></span></div>
-          <?php endforeach; ?>
+        <?php $p = rsvp2_party($r); ?>
+        <td data-l="Grupo">
+          <div><span class="chip <?= $p['asistencia'] === 'no' ? 'chip-no' : '' ?>"><?= h($p['titular']) ?></span>
+            <span class="muted"><?= h(RSVP2_LABELS[$p['asistencia']] ?? $p['asistencia']) ?></span></div>
+          <?php if ($p['vienen']): ?>
+            <div class="muted"><?= (int)$p['vienen'] ?> <?= $p['vienen'] === 1 ? 'persona' : 'personas' ?><?= $p['acompanantes'] > 0 ? ' (titular + ' . (int)$p['acompanantes'] . ')' : '' ?><?= $p['infantil'] ? ' · ' . (int)$p['infantil'] . ' menú' . ($p['infantil'] === 1 ? '' : 's') . ' infantil' . ($p['infantil'] === 1 ? '' : 'es') : '' ?><?= $p['dieta'] !== '' ? ' · ' . h($p['dieta']) : '' ?></div>
+          <?php endif; ?>
         </td>
-        <?php if ($bus): ?><td data-l="Autobús"><?= h(RSVP2_BUS_LABELS[$r['bus'] ?? ''] ?? '—') ?></td><?php endif; ?>
+        <?php if ($bus): ?><td data-l="Autobús"><?= $p['vienen'] ? 'Ida ' . (int)$p['bus_ida'] . ' · vuelta ' . (int)$p['bus_vuelta'] : '—' ?></td><?php endif; ?>
         <td data-l="Canción y mensaje"><?= $r['cancion'] !== '' ? '♪ ' . h($r['cancion']) . '<br>' : '' ?><span class="muted"><?= nl2br(h($r['comentarios'])) ?></span></td>
         <td data-l="Fecha"><?= h($fmt((string)$r['_updated'])) ?></td>
         <td><form method="post" onsubmit="return confirm('¿Borrar esta respuesta?')">

@@ -38,13 +38,7 @@ $row = $st->fetch();
 $response = null;
 if ($row) {
     $d = json_decode((string)$row['data'], true) ?: [];
-    $response = [
-        'guests' => $d['guests'] ?? [],
-        'bus' => $d['bus'] ?? null,
-        'cancion' => $d['cancion'] ?? '',
-        'comentarios' => $d['comentarios'] ?? '',
-        'updatedAt' => $row['updated_at'],
-    ];
+    $response = rsvp2_response_out($d, $row['updated_at']);
 }
 
 json_respond(200, [

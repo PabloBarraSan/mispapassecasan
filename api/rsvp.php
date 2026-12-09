@@ -2,8 +2,9 @@
 /**
  * Confirmación de asistencia (v2: varias personas por respuesta).
  *   POST /api/rsvp.php  JSON:
- *   { code?, guests:[{nombre, apellido, asistencia:"todo|ceremonia|banquete|no", dieta, infantil}],
- *     bus?, cancion?, comentarios?, website (honeypot) }
+ *   { code?, edit?, titular:{nombre, apellido}, asistencia:"todo|ceremonia|banquete|no", acompanantes:int,
+ *     infantil:int, dieta, bus_ida:int, bus_vuelta:int, cancion?, comentarios?, website (honeypot) }
+ *   (detalle del modelo en lib/rsvp_v2.php)
  * Con `code` (enlace de invitación) hay una sola respuesta por invitación: se puede cambiar.
  */
 declare(strict_types=1);
@@ -22,10 +23,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && isset($_GET['edit'])) {
         json_respond(404, ['ok' => false, 'error' => 'No encontramos esa respuesta']);
     }
     $d = $row['record'];
-    json_respond(200, ['ok' => true, 'response' => [
-        'guests' => $d['guests'] ?? [], 'bus' => $d['bus'] ?? null, 'cancion' => $d['cancion'] ?? '',
-        'comentarios' => $d['comentarios'] ?? '', 'updatedAt' => $row['updated_at'],
-    ]]);
+    json_respond(200, ['ok' => true, 'response' => rsvp2_response_out($d, $row['updated_at'])]);
 }
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     json_respond(405, ['ok' => false, 'error' => 'Método no permitido']);
@@ -61,8 +59,8 @@ if ($code !== '') {
 if ($record === null) {
     json_respond(422, ['ok' => false, 'error' => 'Revisa los campos marcados', 'fields' => $errors]);
 }
-if ($inv && count($record['guests']) > (int)$inv['max_guests']) {
-    json_respond(422, ['ok' => false, 'error' => 'Vuestra invitación es para ' . (int)$inv['max_guests'] . ' personas', 'fields' => ['guests' => 'Como máximo ' . (int)$inv['max_guests']]]);
+if ($inv && rsvp2_party($record)['vienen'] > (int)$inv['max_guests']) {
+    json_respond(422, ['ok' => false, 'error' => 'Vuestra invitación es para ' . (int)$inv['max_guests'] . ' personas', 'fields' => ['acompanantes' => 'Como máximo ' . ((int)$inv['max_guests'] - 1) . ' acompañantes']]);
 }
 
 try {

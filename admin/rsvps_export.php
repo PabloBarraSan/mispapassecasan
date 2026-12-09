@@ -12,25 +12,26 @@ header('X-Content-Type-Options: nosniff');
 
 $out = fopen('php://output', 'w');
 fwrite($out, "\xEF\xBB\xBF"); // BOM para que Excel lea bien los acentos
-fputcsv($out, ['Invitación', 'Nombre', 'Apellido', 'Asistencia', 'Ceremonia', 'Banquete', 'Menú infantil', 'Alergias / dieta', 'Autobús', 'Canción', 'Mensaje', 'Actualizado'], ';');
+fputcsv($out, ['Invitación', 'Titular', 'Asistencia', 'Personas que vienen', 'Acompañantes', 'Ceremonia', 'Banquete', 'Menús infantiles', 'Alergias / dieta', 'Autobús ida', 'Autobús vuelta', 'Canción', 'Mensaje', 'Actualizado'], ';');
+// Una fila por respuesta (el titular confirma por todo su grupo); los registros antiguos se calculan con rsvp2_party()
 foreach ($rows as $r) {
-    foreach ($r['guests'] as $g) {
-        $a = $g['asistencia'];
-        fputcsv($out, [
-            $r['_label'] ?? 'Sin invitación',
-            $g['nombre'],
-            $g['apellido'],
-            RSVP2_LABELS[$a] ?? $a,
-            in_array($a, ['todo', 'ceremonia'], true) ? 'Sí' : 'No',
-            in_array($a, ['todo', 'banquete'], true) ? 'Sí' : 'No',
-            $g['infantil'] ? 'Sí' : 'No',
-            $g['dieta'],
-            $a === 'no' ? '' : (RSVP2_BUS_LABELS[$r['bus'] ?? ''] ?? ''),
-            $r['cancion'],
-            $r['comentarios'],
-            $r['_updated'],
-        ], ';');
-    }
+    $p = rsvp2_party($r);
+    fputcsv($out, [
+        $r['_label'] ?? 'Sin invitación',
+        $p['titular'],
+        RSVP2_LABELS[$p['asistencia']] ?? $p['asistencia'],
+        $p['vienen'],
+        $p['acompanantes'],
+        $p['ceremonia'],
+        $p['banquete'],
+        $p['infantil'],
+        $p['dieta'],
+        $p['vienen'] ? $p['bus_ida'] : '',
+        $p['vienen'] ? $p['bus_vuelta'] : '',
+        $r['cancion'],
+        $r['comentarios'],
+        $r['_updated'],
+    ], ';');
 }
 fclose($out);
 exit;

@@ -245,7 +245,7 @@ function boda_rsvp_by_token(string $token): ?array
 function boda_rsvp_save(array $record, ?array $inv, string $editToken = ''): array
 {
     $pdo = db();
-    $attending = count(array_filter($record['guests'], static fn($g) => $g['asistencia'] !== 'no'));
+    $attending = rsvp2_party($record)['vienen'];
     $now = gmdate('c');
     $pdo->beginTransaction();
     try {
@@ -351,31 +351,37 @@ function boda_names_list(array $names): string
     return implode(', ', $names) . ' y ' . $last;
 }
 
+/** «Lucía Martínez + 3»: titular y número de acompañantes (para el asunto del email). */
+function boda_notify_head(array $p, ?array $inv): string
+{
+    $who = $inv ? (string)$inv['label'] : ($p['titular'] !== '' ? $p['titular'] : 'Alguien');
+    return $who . ($p['vienen'] > 1 ? ' + ' . ($p['vienen'] - 1) : '');
+}
+
 function boda_notify(array $record, ?array $inv, bool $updated): void
 {
     $to = trim(boda_notify_to());
     if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
         return;
     }
-    // Enlace general: los nombres de pila de quienes confirman juntos («Lucía y Javier»)
-    $who = $inv ? (string)$inv['label'] : boda_names_list(array_map(static fn($g) => (string)$g['nombre'], $record['guests']));
-    $vienen = array_values(array_filter($record['guests'], static fn($g) => $g['asistencia'] !== 'no'));
-    $estado = $vienen ? count($vienen) . (count($vienen) === 1 ? ' viene' : ' vienen') : 'no vienen';
-    $subject = ($updated ? '[Boda] Cambio: ' : '[Boda] ') . $who . ' — ' . $estado;
+    $p = rsvp2_party($record);
+    $who = $inv ? (string)$inv['label'] : ($p['titular'] !== '' ? $p['titular'] : 'Alguien');
+    $estado = $p['vienen'] ? $p['vienen'] . ($p['vienen'] === 1 ? ' viene' : ' vienen') : 'no vienen';
+    $subject = ($updated ? '[Boda] Cambio: ' : '[Boda] ') . boda_notify_head($p, $inv) . ' — ' . $estado;
 
     $lines = [($updated ? 'Han cambiado su respuesta: ' : 'Nueva confirmación: ') . $who, ''];
-    foreach ($record['guests'] as $g) {
-        $l = '- ' . trim($g['nombre'] . ' ' . $g['apellido']) . ': ' . (RSVP2_LABELS[$g['asistencia']] ?? $g['asistencia']);
-        if ($g['infantil']) {
-            $l .= ' · menú infantil';
+    $l = '- ' . $p['titular'] . ($p['acompanantes'] > 0 ? ' + ' . $p['acompanantes'] . ($p['acompanantes'] === 1 ? ' acompañante' : ' acompañantes') : '') . ': ' . (RSVP2_LABELS[$p['asistencia']] ?? $p['asistencia']);
+    $lines[] = $l;
+    if ($p['vienen']) {
+        if ($p['infantil'] > 0) {
+            $lines[] = 'Menús infantiles: ' . $p['infantil'];
         }
-        if ($g['dieta'] !== '') {
-            $l .= ' · dieta: ' . $g['dieta'];
+        if ($p['dieta'] !== '') {
+            $lines[] = 'Dietas: ' . $p['dieta'];
         }
-        $lines[] = $l;
-    }
-    if (!empty($record['bus'])) {
-        $lines[] = 'Autobús: ' . (RSVP2_BUS_LABELS[$record['bus']] ?? $record['bus']);
+        if (!empty(boda_rsvp_opts()['bus'])) {
+            $lines[] = 'Autobús: ida ' . $p['bus_ida'] . ' · vuelta ' . $p['bus_vuelta'];
+        }
     }
     if ($record['cancion'] !== '') {
         $lines[] = 'Canción: ' . $record['cancion'];
@@ -413,36 +419,39 @@ function boda_notify_html(array $record, string $who, bool $updated, string $est
     $lugar = (string)($fields['ceremony'] ?? '');
     $pie = trim($fecha . ($fecha !== '' && $lugar !== '' ? ' · ' : '') . $lugar);
 
-    $vienen = count(array_filter($record['guests'], static fn($g) => $g['asistencia'] !== 'no')) > 0;
+    $p = rsvp2_party($record);
+    $vienen = $p['vienen'] > 0;
     $badgeBg = $vienen ? $c['sage'] : $c['inkSoft'];
 
-    $rows = '';
-    foreach ($record['guests'] as $i => $g) {
-        $no = $g['asistencia'] === 'no';
-        $extra = [];
-        if ($g['infantil']) {
-            $extra[] = 'Menú infantil';
-        }
-        if ($g['dieta'] !== '') {
-            $extra[] = 'Dieta: ' . $g['dieta'];
-        }
-        $border = $i > 0 ? 'border-top:1px solid ' . $c['line'] . ';' : '';
-        $rows .= '<tr><td style="' . $border . 'padding:14px 0;font-family:' . $body . ';">'
-            . '<div style="font-size:17px;color:' . $c['ink'] . ';' . ($no ? 'opacity:.6;' : '') . '">' . $e(trim($g['nombre'] . ' ' . $g['apellido'])) . '</div>'
-            . ($extra ? '<div style="font-size:13px;color:' . $c['inkSoft'] . ';margin-top:2px;">' . $e(implode(' · ', $extra)) . '</div>' : '')
-            . '</td><td align="right" style="' . $border . 'padding:14px 0 14px 12px;font-family:' . $body . ';white-space:nowrap;vertical-align:top;">'
-            . '<span style="display:inline-block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;padding:5px 10px;'
-            . ($no ? 'color:' . $c['inkSoft'] . ';border:1px solid ' . $c['line'] . ';' : 'color:#fff;background:' . $c['sage'] . ';') . '">'
-            . $e(RSVP2_LABELS[$g['asistencia']] ?? $g['asistencia']) . '</span></td></tr>';
+    // Una fila: el titular, cuántos acompañantes trae y su asistencia
+    $no = !$vienen;
+    $sub = [];
+    if ($p['acompanantes'] > 0) {
+        $sub[] = '+ ' . $p['acompanantes'] . ($p['acompanantes'] === 1 ? ' acompañante' : ' acompañantes');
     }
+    $rows = '<tr><td style="padding:14px 0;font-family:' . $body . ';">'
+        . '<div style="font-size:17px;color:' . $c['ink'] . ';' . ($no ? 'opacity:.6;' : '') . '">' . $e($p['titular']) . '</div>'
+        . ($sub ? '<div style="font-size:13px;color:' . $c['inkSoft'] . ';margin-top:2px;">' . $e(implode(' · ', $sub)) . '</div>' : '')
+        . '</td><td align="right" style="padding:14px 0 14px 12px;font-family:' . $body . ';white-space:nowrap;vertical-align:top;">'
+        . '<span style="display:inline-block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;padding:5px 10px;'
+        . ($no ? 'color:' . $c['inkSoft'] . ';border:1px solid ' . $c['line'] . ';' : 'color:#fff;background:' . $c['sage'] . ';') . '">'
+        . $e(RSVP2_LABELS[$p['asistencia']] ?? $p['asistencia']) . '</span></td></tr>';
 
     $details = '';
     $detail = static function (string $label, string $value) use ($e, $c, $body): string {
-        return '<tr><td style="padding:6px 0;font-family:' . $body . ';font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;color:' . $c['sage'] . ';width:110px;vertical-align:top;">' . $e($label) . '</td>'
+        return '<tr><td style="padding:6px 0;font-family:' . $body . ';font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;color:' . $c['sage'] . ';width:150px;vertical-align:top;">' . $e($label) . '</td>'
             . '<td style="padding:6px 0;font-family:' . $body . ';font-size:16px;color:' . $c['ink'] . ';">' . $e($value) . '</td></tr>';
     };
-    if (!empty($record['bus'])) {
-        $details .= $detail('Autobús', RSVP2_BUS_LABELS[$record['bus']] ?? $record['bus']);
+    if ($vienen) {
+        if ($p['infantil'] > 0) {
+            $details .= $detail('Menús infantiles', (string)$p['infantil']);
+        }
+        if ($p['dieta'] !== '') {
+            $details .= $detail('Dietas', $p['dieta']);
+        }
+        if (!empty(boda_rsvp_opts()['bus'])) {
+            $details .= $detail('Autobús', 'Ida ' . $p['bus_ida'] . ' · vuelta ' . $p['bus_vuelta']);
+        }
     }
     if ($record['cancion'] !== '') {
         $details .= $detail('Canción', $record['cancion']);

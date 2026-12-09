@@ -22,7 +22,8 @@
   var STYLES = [
     { id: 'foto', name: 'Foto a pantalla completa', desc: 'Vuestra foto grande de fondo' },
     { id: 'papel', name: 'Invitación de papel', desc: 'Tarjeta clásica con la foto en arco' },
-    { id: 'luca', name: 'La invitación de Luca', desc: 'Polaroid, letra a mano y sus dibujos' }
+    { id: 'luca', name: 'La invitación de Luca', desc: 'Polaroid, letra a mano y sus dibujos' },
+    { id: 'tinta', name: 'Tinta y aguada', desc: 'Blanco y negro con ilustraciones a tinta' }
   ];
   var ATTEND = { todo: '¡Sí, a todo!', ceremonia: 'Solo a la ceremonia', banquete: 'Solo al banquete', no: 'No podré ir' };
   var BUS = { no: 'No', ida: 'Solo ida', vuelta: 'Solo vuelta', ida_vuelta: 'Ida y vuelta' };

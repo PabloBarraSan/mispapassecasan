@@ -395,6 +395,7 @@ a.btn { text-decoration: none; text-align: center; display: inline-block; }
     var base = 'position:absolute;';
     if (s.id === 'foto') inner.style.cssText = base + 'inset:0;background:linear-gradient(160deg,var(--muted),var(--fg));';
     if (s.id === 'papel') inner.style.cssText = base + 'left:14px;right:14px;top:5px;bottom:5px;border:1px solid var(--muted);border-radius:2px;';
+    if (s.id === 'tinta') inner.style.cssText = base + 'left:12px;right:12px;top:8px;bottom:8px;border-radius:50% 46% 52% 48%;background:#111;';
     if (s.id === 'luca') inner.style.cssText = base + 'right:8px;top:6px;width:16px;height:20px;border:2px solid var(--muted);transform:rotate(8deg);';
     ic.append(inner); $('opt-style').append(option('style', s, ic));
   });
@@ -540,7 +541,14 @@ a.btn { text-decoration: none; text-align: center; display: inline-block; }
     Object.keys(pal.t).forEach(function (k) { mock.style.setProperty('--p-' + k, pal.t[k]); });
     mock.style.setProperty('--p-display', typ.display);
     mock.style.setProperty('--p-body', typ.body);
-    mock.dataset.style = sty.id;
+    // La maqueta de «tinta» reutiliza la rama de papel, pero en blanco y negro
+    mock.dataset.style = sty.id === 'tinta' ? 'papel' : sty.id;
+    if (sty.id === 'tinta') {
+      var bw = { ink: '#111', inkSoft: '#4a4a4a', paper: '#fff', paperDeep: '#f4f3f1', sage: '#6b6b6b', sageDeep: '#333', moss: '#111', coral: '#111', gold: '#8a8a8a' };
+      Object.keys(bw).forEach(function (k) { mock.style.setProperty('--p-' + k, bw[k]); });
+      mock.style.setProperty('--p-display', '"Cormorant Garamond", Georgia, serif');
+      mock.style.setProperty('--p-body', '"Jost", "Helvetica Neue", sans-serif');
+    }
     var cover = byRole('portada')[0];
     if (cover && blobUrls[cover.id]) mock.style.setProperty('--hero-img', 'url("' + blobUrls[cover.id] + '")'); else mock.style.removeProperty('--hero-img');
 
@@ -555,7 +563,7 @@ a.btn { text-decoration: none; text-align: center; display: inline-block; }
     var btns = el('div', 'm-btns'); btns.append(el('span', 'm-btn', 'Confirmar asistencia'), el('span', 'm-btn ghost', 'Cómo llegar'));
     content.append(btns);
     if (sty.id === 'foto') hero.append(content);
-    if (sty.id === 'papel') { var card = el('div', 'card'); card.append(el('div', 'arch'), content); hero.append(card); }
+    if (sty.id === 'papel' || sty.id === 'tinta') { var card = el('div', 'card'); card.append(el('div', 'arch'), content); hero.append(card); }
     if (sty.id === 'luca') {
       hero.insertAdjacentHTML('beforeend', '<svg class="doodles" viewBox="0 0 600 420" preserveAspectRatio="none" aria-hidden="true"><path d="M40 60 q10 -18 20 0 q10 -18 20 0 q0 14 -20 28 q-20 -14 -20 -28z"/><path d="M540 40 l6 14 l15 2 l-11 10 l3 15 l-13 -7 l-13 7 l3 -15 l-11 -10 l15 -2z"/><circle cx="520" cy="380" r="9"/><circle cx="60" cy="370" r="5"/><path d="M300 395 q20 -14 40 0 t40 0"/></svg>');
       var pol = el('div', 'polaroid'); pol.append(el('div', 'pic'), el('span', null, 'Fran, Bea y Luca'));
@@ -654,10 +662,11 @@ a.btn { text-decoration: none; text-align: center; display: inline-block; }
     $('tests-count').textContent = c && c.respuestas ? c.respuestas + ' respuestas · ' + c.vienen + ' vienen · ' + c.no + ' no' + (c.infantil ? ' · ' + c.infantil + ' menú infantil' : '') + (c.dietas ? ' · ' + c.dietas + ' con dieta' : '') : 'Aún ninguna';
     rsvpTests.slice(0, 20).forEach(function (r) {
       var d = el('div', 'resp');
-      d.append(el('span', 'who', r.guests.map(function (g) { return g.nombre + ' ' + g.apellido; }).join(', ')));
-      d.append(el('span', 'meta', r.guests.map(function (g) { return g.nombre + ': ' + (B.ATTEND[g.asistencia] || g.asistencia) + (g.infantil ? ', menú infantil' : '') + (g.dieta ? ', ' + g.dieta : ''); }).join(' · ')));
+      var g0 = r.guests[0] || {}, n = r.acompanantes || 0, come = g0.asistencia !== 'no';
+      d.append(el('span', 'who', (g0.nombre + ' ' + g0.apellido).trim() + (n ? ' + ' + n + (n === 1 ? ' acompañante' : ' acompañantes') : '')));
+      d.append(el('span', 'meta', (B.ATTEND[g0.asistencia] || g0.asistencia) + (r.infantil_n ? ', ' + r.infantil_n + ' menú infantil' : '') + (r.dieta_grupo ? ', ' + r.dieta_grupo : '')));
       var extra = [];
-      if (r.bus) extra.push('Autobús: ' + (B.BUS[r.bus] || r.bus));
+      if (come && (r.bus_ida || r.bus_vuelta)) extra.push('Autobús: ' + (r.bus_ida || 0) + ' ida, ' + (r.bus_vuelta || 0) + ' vuelta');
       if (r.cancion) extra.push('Canción: ' + r.cancion);
       if (r.comentarios) extra.push('«' + r.comentarios + '»');
       if (extra.length) d.append(el('span', 'meta', extra.join(' · ')));
