@@ -340,13 +340,25 @@ function boda_backup_daily(): void
 
 /* ---------------- Aviso por email ---------------- */
 
+/** «Lucía», «Lucía y Javier», «Lucía, Javier y Martina». */
+function boda_names_list(array $names): string
+{
+    $names = array_values(array_filter(array_map('trim', $names), static fn($n) => $n !== ''));
+    if (count($names) <= 1) {
+        return $names[0] ?? 'Alguien';
+    }
+    $last = array_pop($names);
+    return implode(', ', $names) . ' y ' . $last;
+}
+
 function boda_notify(array $record, ?array $inv, bool $updated): void
 {
     $to = trim(boda_notify_to());
     if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
         return;
     }
-    $who = $inv ? (string)$inv['label'] : trim($record['guests'][0]['nombre'] . ' ' . $record['guests'][0]['apellido']);
+    // Enlace general: los nombres de pila de quienes confirman juntos («Lucía y Javier»)
+    $who = $inv ? (string)$inv['label'] : boda_names_list(array_map(static fn($g) => (string)$g['nombre'], $record['guests']));
     $vienen = array_values(array_filter($record['guests'], static fn($g) => $g['asistencia'] !== 'no'));
     $estado = $vienen ? count($vienen) . (count($vienen) === 1 ? ' viene' : ' vienen') : 'no vienen';
     $subject = ($updated ? '[Boda] Cambio: ' : '[Boda] ') . $who . ' — ' . $estado;
