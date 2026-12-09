@@ -69,7 +69,7 @@ try {
     json_respond(500, ['ok' => false, 'error' => 'No se pudo guardar. Inténtalo de nuevo en un momento.']);
 }
 
+// Primero la respuesta al invitado; la copia diaria y el aviso por email, después
+json_respond_and_continue(200, ['ok' => true, 'id' => $saved['id'], 'updated' => $saved['updated'], 'edit' => $saved['token']]);
 boda_backup_daily();
 boda_notify($saved['record'], $inv, $saved['updated']);
-
-json_respond(200, ['ok' => true, 'id' => $saved['id'], 'updated' => $saved['updated'], 'edit' => $saved['token']]);
