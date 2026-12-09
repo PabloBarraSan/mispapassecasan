@@ -12,14 +12,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!admin_csrf_check($_POST['csrf'] ?? null)) {
         $flashErr = 'La sesión ha caducado. Recarga la página e inténtalo de nuevo.';
     } else {
-        $to = trim((string)($_POST['notify_to'] ?? ''));
-        if ($to !== '' && !filter_var($to, FILTER_VALIDATE_EMAIL)) {
-            $flashErr = 'Ese email no parece correcto.';
+        $raw = trim((string)($_POST['notify_to'] ?? ''));
+        $list = boda_notify_list($raw);
+        $bad = array_filter(preg_split('/[\s,;]+/', $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [], static fn($e) => !filter_var($e, FILTER_VALIDATE_EMAIL));
+        if ($bad) {
+            $flashErr = 'Este email no parece correcto: ' . implode(', ', $bad);
         } else {
             $cfg = boda_config();
-            $cfg['notify_to'] = $to;
+            $cfg['notify_to'] = implode(', ', $list);
             boda_config_save($cfg);
-            $flash = $to === '' ? 'Avisos por email desactivados.' : 'Guardado: los avisos llegarán a ' . $to . '.';
+            $flash = !$list ? 'Avisos por email desactivados.' : 'Guardado: los avisos llegarán a ' . implode(' y ', $list) . '.';
         }
     }
 }
@@ -65,8 +67,8 @@ admin_layout_start('Inicio', 'index');
   <p class="muted">Cada vez que alguien confirma o cambia su respuesta, os llega un email con el detalle.</p>
   <form method="post">
     <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-    <label for="notify_to">Enviar los avisos a</label>
-    <input type="email" id="notify_to" name="notify_to" value="<?= h(boda_notify_to()) ?>" placeholder="vosotros@correo.com">
+    <label for="notify_to">Enviar los avisos a <span class="muted">(podéis poner varios, separados por comas)</span></label>
+    <input type="text" inputmode="email" autocomplete="off" id="notify_to" name="notify_to" value="<?= h(boda_notify_to()) ?>" placeholder="fran@correo.com, bea@correo.com">
     <button class="btn" type="submit">Guardar</button>
   </form>
 </div>

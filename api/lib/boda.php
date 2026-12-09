@@ -125,6 +125,20 @@ function boda_notify_to(): string
     return (string)($s['fields']['email'] ?? '');
 }
 
+/** Destinatarios de los avisos: admite varios separados por comas, punto y coma o espacios. */
+function boda_notify_list(?string $raw = null): array
+{
+    $parts = preg_split('/[\s,;]+/', (string)($raw ?? boda_notify_to()), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $out = [];
+    foreach ($parts as $e) {
+        $e = strtolower(trim($e));
+        if (filter_var($e, FILTER_VALIDATE_EMAIL) && !in_array($e, $out, true)) {
+            $out[] = $e;
+        }
+    }
+    return $out;
+}
+
 /* ---------------- Invitaciones ---------------- */
 
 function boda_slug(string $s): string
@@ -360,8 +374,8 @@ function boda_notify_head(array $p, ?array $inv): string
 
 function boda_notify(array $record, ?array $inv, bool $updated): void
 {
-    $to = trim(boda_notify_to());
-    if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+    $recipients = boda_notify_list();
+    if (!$recipients) {
         return;
     }
     $p = rsvp2_party($record);
@@ -394,8 +408,11 @@ function boda_notify(array $record, ?array $inv, bool $updated): void
     $lines[] = 'Todas las respuestas: https://mispapassecasan.es/admin/rsvps.php';
 
     $html = boda_notify_html($record, $who, $updated, $estado);
-    [$ok, $how] = send_mail($to, $subject, implode("\n", $lines), 'noreply@mispapassecasan.es', 'Web de la boda', $html);
-    @file_put_contents(data_dir() . '/mail.log', gmdate('c') . ' ' . ($ok ? 'OK' : 'FALLO') . ' ' . $to . ' ' . $subject . ' [' . $how . ']' . "\n", FILE_APPEND | LOCK_EX);
+    // Un correo por destinatario (así nadie ve la dirección del otro y un fallo no tumba al resto)
+    foreach ($recipients as $to) {
+        [$ok, $how] = send_mail($to, $subject, implode("\n", $lines), 'noreply@mispapassecasan.es', 'Web de la boda', $html);
+        @file_put_contents(data_dir() . '/mail.log', gmdate('c') . ' ' . ($ok ? 'OK' : 'FALLO') . ' ' . $to . ' ' . $subject . ' [' . $how . ']' . "\n", FILE_APPEND | LOCK_EX);
+    }
 }
 
 /**

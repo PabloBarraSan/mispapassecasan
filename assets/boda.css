@@ -51,7 +51,7 @@ body[data-style="foto"] .nav:not(.solid) { color: #fff; }
 .hero { position: relative; }
 .hero-for { font-family: var(--p-display); font-style: italic; font-size: clamp(20px, 2.6vw, 26px); margin: 0 0 6px; }
 .hero-tag { font-size: 13px; letter-spacing: .3em; text-transform: uppercase; margin: 0 0 14px; }
-.hero h1 { font-family: var(--p-display); font-weight: 400; font-size: clamp(60px, 13vw, 140px); line-height: .9; margin: 0 0 18px; letter-spacing: -.015em; }
+.hero h1 { font-family: var(--p-display); font-weight: 400; font-size: clamp(44px, 8.6vw, 110px); text-wrap: balance; line-height: .9; margin: 0 0 18px; letter-spacing: -.015em; }
 .hero h1 .amp { font-style: italic; color: var(--p-gold); padding: 0 .06em; }
 .hero-sub { font-size: clamp(18px, 2.4vw, 22px); font-weight: 300; max-width: 32ch; margin: 0 0 8px; }
 .hero-date { font-family: var(--p-display); font-style: italic; font-size: clamp(22px, 3vw, 30px); margin: 0 0 28px; }
@@ -74,7 +74,7 @@ body[data-style="papel"] .card { background: var(--p-paper); width: min(100%, 62
 body[data-style="papel"] .arch { width: min(62%, 260px); aspect-ratio: 4 / 5; margin: 0 auto 30px; border-radius: 999px 999px 0 0; background: var(--hero-img, linear-gradient(160deg, var(--p-sage), var(--p-moss))) var(--hero-pos, center 35%) / cover; }
 body[data-style="papel"] .hero-for { color: var(--p-coral); }
 body[data-style="papel"] .hero-tag { color: var(--p-sageDeep); }
-body[data-style="papel"] .hero h1 { color: var(--p-moss); font-size: clamp(56px, 11vw, 104px); }
+body[data-style="papel"] .hero h1 { color: var(--p-moss); font-size: clamp(42px, 7.4vw, 76px); }
 body[data-style="papel"] .hero-sub { margin-inline: auto; color: var(--p-inkSoft); }
 body[data-style="papel"] .hero-date { color: var(--p-moss); }
 body[data-style="papel"] .hero-cta { justify-content: center; }
@@ -241,7 +241,7 @@ dialog.lightbox .close { position: fixed; top: calc(env(safe-area-inset-top, 0px
 .faq details[open] summary::after { content: "–"; }
 .faq p { margin: 10px 0 0; color: var(--p-inkSoft); }
 footer.foot { background: var(--p-moss); color: color-mix(in srgb, #fff 85%, transparent); text-align: center; padding-block: 72px calc(env(safe-area-inset-bottom, 0px) + 96px); }
-footer.foot .big { font-family: var(--p-display); font-size: clamp(44px, 8vw, 80px); line-height: 1; color: #fff; margin: 0 0 10px; }
+footer.foot .big { font-family: var(--p-display); font-size: clamp(34px, 6vw, 64px); text-wrap: balance; line-height: 1; color: #fff; margin: 0 0 10px; }
 footer.foot .big .amp { font-style: italic; color: var(--p-gold); }
 footer.foot p { margin: 0; }
 

@@ -45,7 +45,7 @@ body[data-style="tinta"] .tt-photo { display: block; width: 100%; height: auto; 
 body[data-style="tinta"] .tt-photo.color { filter: grayscale(0) contrast(1.05); }
 body[data-style="tinta"] .tt-photo .ph { transition: opacity 2.6s ease; }
 body[data-style="tinta"] .tt-photo.has-sketch:not(.color) .ph { opacity: 0; }
-body[data-style="tinta"] .hero h1.tt-title { font-size: clamp(64px, 12vw, 150px); font-size: clamp(64px, min(12vw, 15svh), 150px); font-weight: 400; line-height: .95; letter-spacing: -.01em; margin: 0 0 clamp(8px, 1.6svh, 16px); color: #111; }
+body[data-style="tinta"] .hero h1.tt-title { white-space: nowrap; font-size: clamp(44px, 6.6vw, 96px); font-size: clamp(44px, min(6.6vw, 11svh), 96px); font-weight: 400; line-height: .95; letter-spacing: -.01em; margin: 0 0 clamp(8px, 1.6svh, 16px); color: #111; }
 body[data-style="tinta"] .tt-title .w { display: inline-block; white-space: nowrap; }
 body[data-style="tinta"] .tt-title .ch { display: inline-block; }
 body[data-style="tinta"] .hero h1 .amp { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 400; color: #8a8a8a; padding: 0 .04em; letter-spacing: 0; font-size: 1em; }
@@ -62,8 +62,11 @@ body[data-style="tinta"] .branch.olive { right: -4vw; bottom: -7svh; width: clam
   body[data-style="tinta"] .hero { padding-top: calc(env(safe-area-inset-top, 0px) + clamp(88px, 13svh, 112px)); padding-bottom: 76px; }
   body[data-style="tinta"] .branch.pine { width: 190px; left: -4vw; top: calc(env(safe-area-inset-top, 0px) + 34px); }
   body[data-style="tinta"] .branch.olive { width: 140px; right: -6vw; bottom: -6svh; }
-  body[data-style="tinta"] .tt-fig { width: 88vw; margin-bottom: clamp(10px, 2.2svh, 22px); }
-  body[data-style="tinta"] .hero h1.tt-title { font-size: clamp(60px, 19vw, 84px); }
+  body[data-style="tinta"] .tt-fig { width: 80vw; margin-bottom: clamp(8px, 1.8svh, 18px); }
+  /* Nombres largos: en móvil, Beatriz / & / Francisco en tres líneas */
+  body[data-style="tinta"] .hero h1.tt-title { white-space: normal; font-size: clamp(46px, 14vw, 60px); line-height: .92; }
+  body[data-style="tinta"] .tt-title .w { display: block; }
+  body[data-style="tinta"] .hero h1.tt-title .amp { display: block; font-size: .62em; line-height: 1; margin: .04em 0 .02em; }
   body[data-style="tinta"] .hero-sub { font-size: 16px; max-width: 30ch; }
   body[data-style="tinta"] .hero-cta { flex-direction: column; align-items: stretch; width: 100%; max-width: 340px; gap: 10px; }
   body[data-style="tinta"] .hero .btn { padding: 12px 14px; font-size: 14px; letter-spacing: .08em; min-height: 48px; }
@@ -242,7 +245,8 @@ body[data-style="tinta"] .faq details[open] p { animation: tt-up .5s var(--ease)
 /* ---------- Pie ---------- */
 body[data-style="tinta"] footer.foot { position: relative; overflow: hidden; background: #fff; color: #111; padding-block: clamp(80px, 10vw, 120px) calc(env(safe-area-inset-bottom, 0px) + 128px); }
 body[data-style="tinta"] footer.foot .inner { position: relative; z-index: 1; }
-body[data-style="tinta"] footer.foot .big { font-weight: 400; color: #111; font-size: clamp(56px, 10vw, 120px); }
+body[data-style="tinta"] footer.foot .big { font-weight: 400; color: #111; font-size: clamp(40px, 7vw, 92px); line-height: 1.02; text-wrap: balance; }
+@media (max-width: 480px) { body[data-style="tinta"] footer.foot .big .nm, body[data-style="tinta"] footer.foot .big .amp { display: block; } body[data-style="tinta"] footer.foot .big .amp { font-size: .62em; } }
 body[data-style="tinta"] footer.foot .big .amp { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; color: #8a8a8a; }
 body[data-style="tinta"] #foot-date { font-size: 13px; letter-spacing: .3em; text-transform: uppercase; color: var(--p-inkSoft); }
 body[data-style="tinta"] .tt-luca { font-family: var(--script); font-size: 40px; line-height: 1.2; color: #111; margin-top: 8px !important; }

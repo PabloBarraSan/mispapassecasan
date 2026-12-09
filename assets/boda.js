@@ -132,8 +132,8 @@
 
   /* ---------- Esqueleto ---------- */
   var SKELETON =
-    '<div class="loading" id="loading">Fran &amp; Bea</div>' +
-    '<nav class="nav" id="nav"><a class="brand" href="#inicio">F &amp; B</a>' +
+    '<div class="loading" id="loading">Beatriz &amp; Francisco</div>' +
+    '<nav class="nav" id="nav"><a class="brand" href="#inicio">B &amp; F</a>' +
     '<ul><li><a href="#cuando">Cuándo</a></li><li><a href="#programa">Programa</a></li><li><a href="#donde">Dónde</a></li><li><a href="#confirmar">Confirmar</a></li><li><a href="#fotos">Fotos</a></li></ul>' +
     '<a class="nav-cta" href="#confirmar">Confirmar</a></nav>' +
     '<header class="hero" id="inicio"></header>' +
@@ -152,7 +152,7 @@
     '<section id="comparte" hidden><div class="inner narrow"><p class="eyebrow">Comparte</p><h2>Sube tus fotos de hoy</h2>' +
     '<p class="lead">Fran y Bea las revisan y salen aquí para que todos las veáis.</p><div id="up"></div><div class="guest-grid" id="guest-grid"></div></div></section>' +
     '<section class="alt" id="dudas"><div class="inner narrow faq reveal"><p class="eyebrow">Dudas</p><h2>Preguntas frecuentes</h2><div id="faq"></div></div></section>' +
-    '<footer class="foot"><div class="inner"><p class="big">Fran <span class="amp">&amp;</span> Bea</p><p id="foot-date">y Luca</p></div></footer>' +
+    '<footer class="foot"><div class="inner"><p class="big"><span class="nm">Beatriz</span> <span class="amp">&amp;</span> <span class="nm">Francisco</span></p><p id="foot-date">y Luca</p></div></footer>' +
     '<dialog class="lightbox" id="lightbox"><button class="close" type="button" aria-label="Cerrar">×</button><img alt=""><p></p></dialog>';
 
   /* ---------- Portada ---------- */
@@ -160,7 +160,7 @@
     var h = $('inicio'); h.textContent = ''; h.classList.remove('still'); heroInk = null;
     var forLine = invite ? el('p', 'hero-for', (style === 'luca' ? '¡Hola, ' : 'Para ') + invite.label + (style === 'luca' ? '!' : '')) : null;
     var tag = el('p', 'hero-tag', 'Mis papás se casan');
-    var title = el('h1'); title.append('Fran', Object.assign(el('span', 'amp'), { textContent: '&' }), 'Bea');
+    var title = el('h1'); title.append('Beatriz', Object.assign(el('span', 'amp'), { textContent: '&' }), 'Francisco');
     var sub = el('p', 'hero-sub', invite ? 'Luca os invita a celebrar la boda de sus papás.' : 'Y Luca está emocionado de compartirlo con vosotros.');
     var d = el('p', 'hero-date', longDate(f('date')) || 'Fecha por anunciar');
     var cta = el('div', 'hero-cta');
@@ -198,9 +198,9 @@
     var i = 0;
     function ch(c) { var s = el('span', 'ch', c); s.style.setProperty('--i', i++); return s; }
     function word(t) { var w = el('span', 'w'); w.setAttribute('aria-hidden', 'true'); t.split('').forEach(function (c) { w.append(ch(c)); }); return w; }
-    var title = el('h1', 'tt-title'); title.setAttribute('aria-label', 'Fran & Bea');
+    var title = el('h1', 'tt-title'); title.setAttribute('aria-label', 'Beatriz & Francisco');
     var amp = el('span', 'amp'); amp.setAttribute('aria-hidden', 'true'); amp.append(ch('&'));
-    title.append(word('Fran'), ' ', amp, ' ', word('Bea'));
+    title.append(word('Beatriz'), ' ', amp, ' ', word('Francisco'));
     var rule = el('div', 'tt-rule'); rule.setAttribute('aria-hidden', 'true');
     var content = el('div', 'tt-content');
     content.append.apply(content, [forLine, tag, inkFigure(still), title, rule, date, sub, cta].filter(Boolean));
@@ -514,9 +514,9 @@
     var t = calTimes(), place = f('party') || f('ceremony');
     var box = el('div', 'cal');
     var g = el('a', 'btn ghost', 'Google Calendar'); g.target = '_blank'; g.rel = 'noopener';
-    g.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Boda de Fran y Bea') + '&dates=' + t.start + '/' + t.end + '&ctz=Europe/Madrid&location=' + encodeURIComponent(place) + '&details=' + encodeURIComponent('https://mispapassecasan.es');
+    g.href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Boda de Beatriz y Francisco') + '&dates=' + t.start + '/' + t.end + '&ctz=Europe/Madrid&location=' + encodeURIComponent(place) + '&details=' + encodeURIComponent('https://mispapassecasan.es');
     var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//mispapassecasan.es//ES', 'BEGIN:VEVENT', 'UID:boda-fran-bea@mispapassecasan.es', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
-      'DTSTART:' + t.start, 'DTEND:' + t.end, 'SUMMARY:Boda de Fran y Bea', 'LOCATION:' + place.replace(/,/g, '\\,'), 'URL:https://mispapassecasan.es', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      'DTSTART:' + t.start, 'DTEND:' + t.end, 'SUMMARY:Boda de Beatriz y Francisco', 'LOCATION:' + place.replace(/,/g, '\\,'), 'URL:https://mispapassecasan.es', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     var a = el('a', 'btn ghost', 'iPhone / Outlook'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'boda-fran-y-bea.ics';
     box.append(g, a);
     return box;
@@ -938,7 +938,7 @@
       invite = null; response = null;
       if (res[1] && res[1].invitation) { invite = res[1].invitation; response = res[1].response; }
       else if (res[1] && res[1].response) { response = res[1].response; }
-      if (invite) document.title = invite.label + ' · Fran & Bea se casan';
+      if (invite) document.title = invite.label + ' · Beatriz & Francisco se casan';
       render();
       var cover = byRole('portada')[0];
       var finished = false;
