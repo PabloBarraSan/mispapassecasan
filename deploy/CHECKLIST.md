@@ -14,6 +14,7 @@ IP Plesk: **217.13.84.160**
 - [x] DNS A → `217.13.84.160`
 - [x] SSL Let's Encrypt (mispapassecasan.es + www), redirect HTTP→HTTPS
 - [x] RSVP OK en producción (`data/` protegido)
+- [x] Avisos de confirmación por SMTP autenticado (`mail()` de PHP no entrega en este servidor). Credenciales en `httpdocs/data/smtp.json` (fuera de Git; copia local en `~/.config/mispapassecasan-smtp.json`). Destinatario: Ajustes del admin (`data/boda_config.json` → `notify_to`). Log en `data/mail.log`
 
 ## Pendiente de contenido
 

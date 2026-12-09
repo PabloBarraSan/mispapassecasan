@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/rsvp_v2.php';
+require_once __DIR__ . '/mailer.php';
 
 const BODA_PUBLIC_ROLES = ['portada', 'galeria', 'mapa', 'dibujo'];
 const BODA_PUBLIC_FIELDS = ['date', 'time', 'ceremony', 'party', 'partyTime', 'deadline', 'iban', 'dress', 'parking', 'story', 'gift'];
@@ -374,11 +375,106 @@ function boda_notify(array $record, ?array $inv, bool $updated): void
     $lines[] = '';
     $lines[] = 'Todas las respuestas: https://mispapassecasan.es/admin/rsvps.php';
 
-    $headers = implode("\r\n", [
-        'From: Web de la boda <noreply@mispapassecasan.es>',
-        'Content-Type: text/plain; charset=UTF-8',
-        'Content-Transfer-Encoding: 8bit',
-    ]);
-    $ok = @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', implode("\n", $lines), $headers, '-fnoreply@mispapassecasan.es');
-    @file_put_contents(data_dir() . '/mail.log', gmdate('c') . ' ' . ($ok ? 'OK' : 'FALLO') . ' ' . $to . ' ' . $subject . "\n", FILE_APPEND | LOCK_EX);
+    $html = boda_notify_html($record, $who, $updated, $estado);
+    [$ok, $how] = send_mail($to, $subject, implode("\n", $lines), 'noreply@mispapassecasan.es', 'Web de la boda', $html);
+    @file_put_contents(data_dir() . '/mail.log', gmdate('c') . ' ' . ($ok ? 'OK' : 'FALLO') . ' ' . $to . ' ' . $subject . ' [' . $how . ']' . "\n", FILE_APPEND | LOCK_EX);
+}
+
+/**
+ * Versión HTML del aviso, con la paleta «Pinar» y la tipografía de la web.
+ * Estilos en línea y tablas: es lo único que respetan Gmail, Outlook y el correo del móvil.
+ */
+function boda_notify_html(array $record, string $who, bool $updated, string $estado): string
+{
+    $e = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
+    $c = ['ink' => '#2a2118', 'inkSoft' => '#5c4d3f', 'paper' => '#f8f3ea', 'paperDeep' => '#ece2d2', 'sage' => '#7f8b62',
+        'moss' => '#4a3426', 'coral' => '#b4703c', 'gold' => '#d4b06e', 'line' => '#e2d8c8', 'card' => '#fcf9f4'];
+    $display = "'Cormorant Garamond', Georgia, 'Times New Roman', serif";
+    $body = "Jost, 'Helvetica Neue', Helvetica, Arial, sans-serif";
+
+    $fields = boda_state()['fields'] ?? [];
+    $fecha = '';
+    if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', (string)($fields['date'] ?? ''), $m)) {
+        $meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        $fecha = (int)$m[3] . ' de ' . $meses[(int)$m[2] - 1] . ' de ' . $m[1];
+    }
+    $lugar = (string)($fields['ceremony'] ?? '');
+    $pie = trim($fecha . ($fecha !== '' && $lugar !== '' ? ' · ' : '') . $lugar);
+
+    $vienen = count(array_filter($record['guests'], static fn($g) => $g['asistencia'] !== 'no')) > 0;
+    $badgeBg = $vienen ? $c['sage'] : $c['inkSoft'];
+
+    $rows = '';
+    foreach ($record['guests'] as $i => $g) {
+        $no = $g['asistencia'] === 'no';
+        $extra = [];
+        if ($g['infantil']) {
+            $extra[] = 'Menú infantil';
+        }
+        if ($g['dieta'] !== '') {
+            $extra[] = 'Dieta: ' . $g['dieta'];
+        }
+        $border = $i > 0 ? 'border-top:1px solid ' . $c['line'] . ';' : '';
+        $rows .= '<tr><td style="' . $border . 'padding:14px 0;font-family:' . $body . ';">'
+            . '<div style="font-size:17px;color:' . $c['ink'] . ';' . ($no ? 'opacity:.6;' : '') . '">' . $e(trim($g['nombre'] . ' ' . $g['apellido'])) . '</div>'
+            . ($extra ? '<div style="font-size:13px;color:' . $c['inkSoft'] . ';margin-top:2px;">' . $e(implode(' · ', $extra)) . '</div>' : '')
+            . '</td><td align="right" style="' . $border . 'padding:14px 0 14px 12px;font-family:' . $body . ';white-space:nowrap;vertical-align:top;">'
+            . '<span style="display:inline-block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;padding:5px 10px;'
+            . ($no ? 'color:' . $c['inkSoft'] . ';border:1px solid ' . $c['line'] . ';' : 'color:#fff;background:' . $c['sage'] . ';') . '">'
+            . $e(RSVP2_LABELS[$g['asistencia']] ?? $g['asistencia']) . '</span></td></tr>';
+    }
+
+    $details = '';
+    $detail = static function (string $label, string $value) use ($e, $c, $body): string {
+        return '<tr><td style="padding:6px 0;font-family:' . $body . ';font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:600;color:' . $c['sage'] . ';width:110px;vertical-align:top;">' . $e($label) . '</td>'
+            . '<td style="padding:6px 0;font-family:' . $body . ';font-size:16px;color:' . $c['ink'] . ';">' . $e($value) . '</td></tr>';
+    };
+    if (!empty($record['bus'])) {
+        $details .= $detail('Autobús', RSVP2_BUS_LABELS[$record['bus']] ?? $record['bus']);
+    }
+    if ($record['cancion'] !== '') {
+        $details .= $detail('Canción', $record['cancion']);
+    }
+
+    $mensaje = '';
+    if ($record['comentarios'] !== '') {
+        $mensaje = '<tr><td style="padding:8px 40px 0;"><div style="border-left:2px solid ' . $c['gold'] . ';padding:4px 0 4px 18px;font-family:' . $display
+            . ';font-style:italic;font-size:21px;line-height:1.45;color:' . $c['moss'] . ';">«' . nl2br($e($record['comentarios'])) . '»</div></td></tr>';
+    }
+
+    $eyebrow = $updated ? 'Han cambiado su respuesta' : 'Nueva confirmación';
+    $preheader = $who . ' — ' . $estado;
+
+    return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        . '<meta name="color-scheme" content="light"><title>' . $e($preheader) . '</title>'
+        . '<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Jost:wght@300;400;600&display=swap" rel="stylesheet"></head>'
+        . '<body style="margin:0;padding:0;background:' . $c['paperDeep'] . ';">'
+        . '<div style="display:none;max-height:0;overflow:hidden;opacity:0;">' . $e($preheader) . '</div>'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' . $c['paperDeep'] . ';"><tr><td align="center" style="padding:32px 12px;">'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:' . $c['paper'] . ';">'
+        // Cabecera
+        . '<tr><td align="center" style="padding:44px 40px 8px;">'
+        . '<div style="font-family:' . $body . ';font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:' . $c['sage'] . ';font-weight:600;">' . $e($eyebrow) . '</div>'
+        . '<div style="font-family:' . $display . ';font-size:46px;line-height:1.1;color:' . $c['moss'] . ';margin-top:14px;">Fran <span style="font-style:italic;color:' . $c['gold'] . ';">&amp;</span> Bea</div>'
+        . '<div style="width:40px;height:1px;background:' . $c['gold'] . ';margin:20px auto 0;line-height:1px;font-size:1px;">&nbsp;</div>'
+        . '</td></tr>'
+        // Quién y estado
+        . '<tr><td align="center" style="padding:20px 40px 6px;">'
+        . '<div style="font-family:' . $display . ';font-size:30px;line-height:1.2;color:' . $c['ink'] . ';">' . $e($who) . '</div>'
+        . '<div style="margin-top:12px;"><span style="display:inline-block;background:' . $badgeBg . ';color:#fff;font-family:' . $body . ';font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;padding:7px 14px;">' . $e($estado) . '</span></div>'
+        . '</td></tr>'
+        // Invitados
+        . '<tr><td style="padding:22px 40px 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' . $c['card'] . ';border:1px solid ' . $c['line'] . ';">'
+        . '<tr><td style="padding:4px 20px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $rows . '</table></td></tr></table></td></tr>'
+        . ($details !== '' ? '<tr><td style="padding:18px 40px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $details . '</table></td></tr>' : '')
+        . $mensaje
+        // Botón
+        . '<tr><td align="center" style="padding:32px 40px 40px;">'
+        . '<a href="https://mispapassecasan.es/admin/rsvps.php" style="display:inline-block;background:' . $c['coral'] . ';color:#fff;text-decoration:none;font-family:' . $body . ';font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;padding:15px 28px;">Ver todas las respuestas</a>'
+        . '</td></tr>'
+        . '</table>'
+        // Pie
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;"><tr><td align="center" style="padding:20px 12px 8px;font-family:' . $display . ';font-style:italic;font-size:17px;color:' . $c['inkSoft'] . ';">' . $e($pie) . '</td></tr>'
+        . '<tr><td align="center" style="padding:0 12px;font-family:' . $body . ';font-size:12px;color:' . $c['inkSoft'] . ';">Aviso automático de <a href="https://mispapassecasan.es" style="color:' . $c['inkSoft'] . ';">mispapassecasan.es</a></td></tr></table>'
+        . '</td></tr></table></body></html>';
 }
